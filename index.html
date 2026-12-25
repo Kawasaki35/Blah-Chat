@@ -580,7 +580,6 @@
         document.getElementById('stop-share-btn').classList.remove('hidden');
         screenStage.classList.remove('hidden');
 
-        // Mevcut WebRTC bağlantılarına ekran izlerini ekle ve yeniden pazarla
         for (const [peerId, pc] of Object.entries(peerConnections)) {
           screenStream.getTracks().forEach(track => pc.addTrack(track, screenStream));
           const offer = await pc.createOffer();
@@ -937,8 +936,73 @@
 
     function copyInviteLink() {
       const inviteUrl = `${window.location.origin}${window.location.pathname}?room=${roomCode}`;
-      navigator.clipboard.writeText(inviteUrl).then(() => showToast(`Davet linki kopyalandı! (${roomCode})`, true))
-        .catch(() => prompt('Davet linkini kopyala:', inviteUrl));
+
+      const fallbackCopy = () => {
+        const ta = document.createElement('textarea');
+        ta.value = inviteUrl;
+        ta.style.position = 'fixed';
+        ta.style.left = '-9999px';
+        document.body.appendChild(ta);
+        ta.focus();
+        ta.select();
+        let ok = false;
+        try {
+          ok = document.execCommand('copy');
+        } catch (e) {
+          ok = false;
+        }
+        document.body.removeChild(ta);
+        return ok;
+      };
+
+      if (navigator.clipboard && window.isSecureContext) {
+        navigator.clipboard.writeText(inviteUrl)
+          .then(() => showToast(`Davet linki kopyalandı! (${roomCode})`, true))
+          .catch(() => {
+            if (fallbackCopy()) {
+              showToast(`Davet linki kopyalandı! (${roomCode})`, true);
+            } else {
+              showInviteModal(inviteUrl);
+            }
+          });
+      } else if (fallbackCopy()) {
+        showToast(`Davet linki kopyalandı! (${roomCode})`, true);
+      } else {
+        showInviteModal(inviteUrl);
+      }
+    }
+
+    function showInviteModal(inviteUrl) {
+      let modal = document.getElementById('invite-modal');
+      if (!modal) {
+        modal = document.createElement('div');
+        modal.id = 'invite-modal';
+        modal.className = 'fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4';
+        modal.innerHTML = `
+          <div class="bg-[#0d0d0d] border border-white w-full max-w-md p-5 space-y-3">
+            <div class="text-xs font-black uppercase tracking-wider text-[#ceff00]">Davet Linki</div>
+            <input id="invite-modal-input" type="text" readonly
+              class="w-full bg-black border border-[#2c2c2e] px-3 py-2 text-xs font-mono text-white select-all" />
+            <div class="flex justify-end gap-2">
+              <button id="invite-modal-copy" class="bg-white text-black text-xs font-black uppercase px-3 py-1.5">Kopyala</button>
+              <button id="invite-modal-close" class="bg-[#161616] border border-[#262626] text-white text-xs font-bold uppercase px-3 py-1.5">Kapat</button>
+            </div>
+          </div>
+        `;
+        document.body.appendChild(modal);
+        modal.querySelector('#invite-modal-close').onclick = () => modal.classList.add('hidden');
+        modal.querySelector('#invite-modal-copy').onclick = () => {
+          const inp = modal.querySelector('#invite-modal-input');
+          inp.select();
+          document.execCommand('copy');
+          showToast(`Davet linki kopyalandı! (${roomCode})`, true);
+          modal.classList.add('hidden');
+        };
+      }
+      const inp = modal.querySelector('#invite-modal-input');
+      inp.value = inviteUrl;
+      modal.classList.remove('hidden');
+      inp.select();
     }
 
     document.getElementById('copy-invite-top').addEventListener('click', copyInviteLink);
