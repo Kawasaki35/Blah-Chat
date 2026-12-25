@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BLAH CHAT v0.5 — NTC Edition</title>
+  <title>BLAH CHAT v0.6 — NTC Edition</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -38,15 +38,21 @@
       50% { opacity: 0.3; }
     }
     .animate-pulse-dot { animation: pulse-dot 1.6s infinite; }
-    #screen-stage:fullscreen {
+    #screen-stage:fullscreen,
+    #screen-stage.focus-fullscreen {
+      position: fixed;
+      inset: 0;
+      z-index: 60;
       width: 100vw;
       height: 100vh;
       display: flex;
       flex-direction: column;
       padding: 16px;
       background: #000000;
+      border: none;
     }
-    #screen-stage:fullscreen #screen-video {
+    #screen-stage:fullscreen #screen-video,
+    #screen-stage.focus-fullscreen #screen-video {
       flex: 1;
       max-height: none;
       height: 100%;
@@ -70,7 +76,7 @@
           <div>
             <div class="flex items-center gap-2">
               <h1 class="text-2xl font-black tracking-tight uppercase">BLAH CHAT</h1>
-              <span class="text-[10px] font-extrabold bg-[#ceff00] text-black px-1.5 py-0.5 uppercase tracking-wider">v0.5</span>
+              <span class="text-[10px] font-extrabold bg-[#ceff00] text-black px-1.5 py-0.5 uppercase tracking-wider">v0.6</span>
             </div>
             <p class="text-xs text-[#8e8e93] uppercase tracking-widest mt-0.5">30 Kişilik P2P Ses, Yayını İzle & Sohbet</p>
           </div>
@@ -130,7 +136,7 @@
 
     <!-- EN SOL ŞERİT -->
     <div class="w-[68px] bg-black flex flex-col items-center py-4 gap-3 shrink-0 border-r border-[#262626]">
-      <div class="w-11 h-11 bg-white text-black font-black flex items-center justify-center text-[11px] tracking-tighter cursor-pointer" title="BLAH CHAT v0.5">
+      <div class="w-11 h-11 bg-white text-black font-black flex items-center justify-center text-[11px] tracking-tighter cursor-pointer" title="BLAH CHAT v0.6">
         BLAH
       </div>
       <div class="w-6 h-[1px] bg-[#262626]"></div>
@@ -173,7 +179,7 @@
         <div class="truncate">
           <div class="flex items-center gap-1.5">
             <span class="text-white font-black text-xs uppercase tracking-wider">BLAH CHAT</span>
-            <span class="text-[9px] font-black bg-white text-black px-1">v0.5</span>
+            <span class="text-[9px] font-black bg-white text-black px-1">v0.6</span>
           </div>
           <div id="room-badge" class="text-[11px] font-mono text-[#8e8e93] cursor-pointer hover:text-white mt-0.5" title="Kopyalamak için tıkla">BLAH-0000</div>
         </div>
@@ -299,7 +305,7 @@
       <div class="h-14 px-5 border-b border-[#262626] flex items-center justify-between shrink-0">
         <div class="flex items-center gap-3">
           <span id="current-channel-title" class="text-white font-black text-sm uppercase tracking-wider"># genel-sohbet</span>
-          <span class="hidden sm:inline text-[11px] text-[#8e8e93] border-l border-[#262626] pl-3 uppercase tracking-wider">v0.5 • P2P 30 Üye</span>
+          <span class="hidden sm:inline text-[11px] text-[#8e8e93] border-l border-[#262626] pl-3 uppercase tracking-wider">v0.6 • P2P 30 Üye</span>
         </div>
         <button id="copy-invite-top" class="bg-white hover:bg-[#ceff00] text-black text-xs font-black uppercase tracking-wider px-3.5 py-2 transition flex items-center gap-2">
           <span>Davet Et</span>
@@ -313,6 +319,7 @@
           <div class="flex items-center gap-2 text-xs font-black uppercase tracking-wider">
             <span id="screen-badge" class="bg-[#ceff00] text-black px-1.5 py-0.5 text-[10px]">CANLI</span>
             <span id="screen-owner-label" class="text-white">Ekran Yayını</span>
+            <span id="screen-status-label" class="text-[10px] font-mono text-[#ceff00]">BAĞLANIYOR...</span>
             <span id="screen-viewer-count" class="text-[10px] font-mono text-[#8e8e93]">0 izleyici</span>
           </div>
           <div class="flex items-center gap-2">
@@ -390,7 +397,7 @@
   <div id="remote-audios" class="hidden"></div>
 
   <script>
-    const STORAGE_KEY = 'blah_chat_v05_prefs';
+    const STORAGE_KEY = 'blah_chat_v06_prefs';
     const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
     const ICE_SERVERS = {
       iceServers: [
@@ -418,8 +425,10 @@
     const channelMessages = { genel: [], oyun: [], muzik: [] };
     const voicePeers = {};
     const voiceMakingOffer = {};
+    const voiceIceQueue = {};
     const streamPeers = {};
     const streamMakingOffer = {};
+    const streamIceQueue = {};
     const userBoostNodes = {};
     let screenGainNode = null, screenAudioCtx = null, screenAudioStreamId = null;
 
@@ -436,6 +445,12 @@
       document.querySelectorAll('#remote-audios audio').forEach(el => {
         if (el.srcObject) el.play().catch(() => {});
       });
+      if (screenAudioCtx && screenAudioCtx.state === 'suspended') {
+        screenAudioCtx.resume().catch(() => {});
+      }
+      if (watchingStreamOwnerId && watchingStreamOwnerId !== myId && screenVideo.srcObject) {
+        screenVideo.play().catch(() => {});
+      }
     }
     window.addEventListener('pointerdown', unlockRemoteAudios, { passive: true });
 
@@ -548,7 +563,7 @@
       mqttClient.on('connect', () => {
         connectedOnce = true; clearTimeout(fallbackTimer); sessionStart = Date.now();
         setConnectionStatus(true);
-        const topicBase = `blahchat/v5/${roomCode}`;
+        const topicBase = `blahchat/v6/${roomCode}`;
         mqttClient.subscribe(`${topicBase}/signal`);
         mqttClient.subscribe(`${topicBase}/chat`);
 
@@ -615,13 +630,24 @@
 
     function publishSignal(payload) {
       if (!mqttClient || !mqttClient.connected) return;
-      mqttClient.publish(`blahchat/v5/${roomCode}/signal`, JSON.stringify({ senderId: myId, ...payload }));
+      mqttClient.publish(`blahchat/v6/${roomCode}/signal`, JSON.stringify({ senderId: myId, ...payload }));
+    }
+
+    async function flushIceQueue(pc, queue) {
+      if (!pc || !pc.remoteDescription || !queue?.length) return;
+      while (queue.length) {
+        const cand = queue.shift();
+        try { await pc.addIceCandidate(new RTCIceCandidate(cand)); } catch (e) {}
+      }
     }
 
     async function handleIncomingSignal(data) {
       if (data.type === 'join' || data.type === 'heartbeat') {
         const isNew = !members[data.member.id];
         members[data.member.id] = { ...data.member, lastSeen: Date.now() };
+        if (data.member.sharingScreen && !activeStreams[data.member.id]) {
+          activeStreams[data.member.id] = { ownerId: data.member.id, ownerName: data.member.name, quality: '720p30', viewers: [] };
+        }
         renderMembers();
 
         if (data.type === 'join') {
@@ -639,6 +665,9 @@
         }
       } else if (data.type === 'presence') {
         members[data.member.id] = { ...data.member, lastSeen: Date.now() };
+        if (data.member.sharingScreen && !activeStreams[data.member.id]) {
+          activeStreams[data.member.id] = { ownerId: data.member.id, ownerName: data.member.name, quality: '720p30', viewers: [] };
+        }
         renderMembers();
         if (activeVoiceChannel && data.member.voiceChannel === activeVoiceChannel && !voicePeers[data.senderId] && myId < data.senderId) {
           initiateVoiceCall(data.senderId);
@@ -685,19 +714,39 @@
       } else if (data.type === 'voice_offer' && data.targetId === myId) {
         await handleVoiceOffer(data.senderId, data.sdp);
       } else if (data.type === 'voice_answer' && data.targetId === myId) {
-        await voicePeers[data.senderId]?.setRemoteDescription(new RTCSessionDescription(data.sdp));
+        const pc = voicePeers[data.senderId];
+        if (pc) {
+          await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+          await flushIceQueue(pc, voiceIceQueue[data.senderId]);
+        }
       } else if (data.type === 'voice_ice' && data.targetId === myId) {
-        try { await voicePeers[data.senderId]?.addIceCandidate(new RTCIceCandidate(data.candidate)); } catch (e) {}
+        const pc = voicePeers[data.senderId];
+        if (pc && pc.remoteDescription) {
+          try { await pc.addIceCandidate(new RTCIceCandidate(data.candidate)); } catch (e) {}
+        } else {
+          voiceIceQueue[data.senderId] = voiceIceQueue[data.senderId] || [];
+          voiceIceQueue[data.senderId].push(data.candidate);
+        }
       } else if (data.type === 'stream_offer' && data.targetId === myId) {
         await handleStreamOffer(data.senderId, data.sdp);
       } else if (data.type === 'stream_answer' && data.targetId === myId) {
-        await streamPeers[data.senderId]?.setRemoteDescription(new RTCSessionDescription(sdp));
+        const pc = streamPeers[data.senderId];
+        if (pc) {
+          await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+          await flushIceQueue(pc, streamIceQueue[data.senderId]);
+        }
       } else if (data.type === 'stream_ice' && data.targetId === myId) {
-        try { await streamPeers[data.senderId]?.addIceCandidate(new RTCIceCandidate(data.candidate)); } catch (e) {}
+        const pc = streamPeers[data.senderId];
+        if (pc && pc.remoteDescription) {
+          try { await pc.addIceCandidate(new RTCIceCandidate(data.candidate)); } catch (e) {}
+        } else {
+          streamIceQueue[data.senderId] = streamIceQueue[data.senderId] || [];
+          streamIceQueue[data.senderId].push(data.candidate);
+        }
       }
     }
 
-    // --- YAYIN AÇ / YAYINI İZLE ---
+    // --- YAYIN AÇ / YAYINI İZLE / TAM EKRAN ---
     document.getElementById('share-screen-btn').addEventListener('click', () => {
       if (screenStream) stopScreenShare();
       else startScreenShare();
@@ -710,13 +759,40 @@
       if (!screenStage.classList.contains('hidden')) toggleScreenFullscreen();
     });
 
-    function toggleScreenFullscreen() {
-      if (document.fullscreenElement === screenStage) document.exitFullscreen?.();
-      else screenStage.requestFullscreen?.();
+    function isAnyFullscreen() {
+      return document.fullscreenElement === screenStage || screenStage.classList.contains('focus-fullscreen');
     }
-    document.addEventListener('fullscreenchange', () => {
-      const isFs = document.fullscreenElement === screenStage;
-      document.getElementById('toggle-fullscreen-btn').textContent = isFs ? 'Çıkış (ESC)' : 'Tam Ekran';
+
+    function updateFullscreenButtonLabel() {
+      document.getElementById('toggle-fullscreen-btn').textContent = isAnyFullscreen() ? 'Çıkış (ESC)' : 'Tam Ekran';
+    }
+
+    async function toggleScreenFullscreen() {
+      if (isAnyFullscreen()) {
+        screenStage.classList.remove('focus-fullscreen');
+        if (document.fullscreenElement === screenStage && document.exitFullscreen) {
+          try { await document.exitFullscreen(); } catch (e) {}
+        }
+        updateFullscreenButtonLabel();
+        return;
+      }
+      if (screenStage.requestFullscreen) {
+        try {
+          await screenStage.requestFullscreen();
+          updateFullscreenButtonLabel();
+          return;
+        } catch (e) {}
+      }
+      screenStage.classList.add('focus-fullscreen');
+      updateFullscreenButtonLabel();
+    }
+
+    document.addEventListener('fullscreenchange', updateFullscreenButtonLabel);
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && screenStage.classList.contains('focus-fullscreen')) {
+        screenStage.classList.remove('focus-fullscreen');
+        updateFullscreenButtonLabel();
+      }
     });
 
     async function startScreenShare() {
@@ -732,10 +808,11 @@
             height: { ideal: is1080 ? 1080 : 720 },
             frameRate: { ideal: is1080 ? 60 : 30, max: is1080 ? 60 : 30 }
           },
-          audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: false }
+          audio: true
         });
 
-        activeStreams[myId] = { ownerId: myId, ownerName: myName, quality: is1080 ? '1080p60' : '720p30', viewers: [] };
+        const hasAudio = screenStream.getAudioTracks().length > 0;
+        activeStreams[myId] = { ownerId: myId, ownerName: myName, quality: is1080 ? '1080p60' : '720p30', viewers: [], hasAudio };
         members[myId].sharingScreen = true;
         document.getElementById('share-screen-btn').textContent = 'Yayını Kapat';
         publishSignal({ type: 'stream_announce', stream: activeStreams[myId] });
@@ -743,7 +820,7 @@
 
         if (!watchingStreamOwnerId) openOwnPreview();
         screenStream.getVideoTracks()[0].addEventListener('ended', stopScreenShare);
-        showToast(`Yayın açıldı (${activeStreams[myId].quality})!`, true);
+        showToast(hasAudio ? 'Yayın ve ekran sesi açıldı!' : 'Yayın açıldı (ekran sesi seçilmedi).', true);
       } catch (e) {
         showToast('Yayın iptal edildi veya izin verilmedi.', true);
       }
@@ -756,12 +833,14 @@
       screenStage.classList.remove('hidden');
       document.getElementById('screen-badge').textContent = 'ÖNİZLEME';
       document.getElementById('screen-owner-label').textContent = `${myName} (Sen)`;
+      document.getElementById('screen-status-label').textContent = screenStream.getAudioTracks().length ? 'SES AKTİF' : 'SES YOK';
       document.getElementById('stop-share-btn').classList.remove('hidden');
       document.getElementById('leave-watch-btn').classList.add('hidden');
       document.getElementById('screen-volume-wrap').classList.add('hidden');
       updateViewerCountUi();
       screenVideo.srcObject = screenStream;
       screenVideo.muted = true;
+      screenVideo.play().catch(() => {});
       renderMembers();
     }
 
@@ -784,8 +863,7 @@
         openOwnPreview();
         return;
       }
-      const st = activeStreams[ownerId];
-      if (!st) return;
+      const st = activeStreams[ownerId] || { ownerId, ownerName: members[ownerId]?.name || 'Yayıncı', viewers: [] };
 
       if (watchingStreamOwnerId && watchingStreamOwnerId !== myId && watchingStreamOwnerId !== ownerId) {
         publishSignal({ type: 'stream_leave', targetId: watchingStreamOwnerId });
@@ -797,6 +875,7 @@
       screenStage.classList.remove('hidden');
       document.getElementById('screen-badge').textContent = 'CANLI';
       document.getElementById('screen-owner-label').textContent = st.ownerName;
+      document.getElementById('screen-status-label').textContent = 'BAĞLANIYOR...';
       document.getElementById('stop-share-btn').classList.add('hidden');
       document.getElementById('leave-watch-btn').classList.remove('hidden');
       document.getElementById('screen-volume-wrap').classList.remove('hidden');
@@ -809,10 +888,11 @@
 
       watchRetryTimer = setTimeout(() => {
         if (watchingStreamOwnerId === ownerId && !screenVideo.srcObject) {
+          document.getElementById('screen-status-label').textContent = 'TEKRAR İSTENİYOR...';
           closeStreamPeer(ownerId);
           publishSignal({ type: 'stream_watch', targetId: ownerId });
         }
-      }, 2000);
+      }, 2500);
 
       renderMembers();
     };
@@ -839,7 +919,11 @@
 
     function hideStage() {
       clearTimeout(watchRetryTimer);
-      if (document.fullscreenElement === screenStage) document.exitFullscreen?.();
+      screenStage.classList.remove('focus-fullscreen');
+      if (document.fullscreenElement === screenStage && document.exitFullscreen) {
+        document.exitFullscreen().catch(() => {});
+      }
+      updateFullscreenButtonLabel();
       watchingStreamOwnerId = null;
       screenVideo.srcObject = null;
       screenAudioStreamId = null;
@@ -861,6 +945,11 @@
       const effectiveMuted = isDeafened || screenVolume === 0 || watchingStreamOwnerId === myId;
       screenVideo.muted = true;
       if (screenGainNode) screenGainNode.gain.value = effectiveMuted ? 0 : (screenVolume / 100);
+      const directOut = document.getElementById('screen-audio-direct');
+      if (directOut) {
+        directOut.muted = effectiveMuted;
+        directOut.volume = Math.min(1, screenVolume / 100);
+      }
       document.getElementById('screen-volume-label').textContent = `${screenVolume}%`;
       screenMuteBtn.textContent = (isDeafened || screenVolume === 0) ? 'KAPALI' : 'SES';
       screenMuteBtn.className = `text-[10px] font-black uppercase ${(isDeafened || screenVolume === 0) ? 'text-[#8e8e93]' : 'text-[#ceff00]'}`;
@@ -871,16 +960,18 @@
       screenAudioCtx = null;
       screenGainNode = null;
       document.getElementById('screen-audio-out')?.remove();
+      document.getElementById('screen-audio-direct')?.remove();
     }
 
     function attachScreenAudioMixer(stream) {
       if (!stream?.getAudioTracks().length) return;
-      if (screenAudioStreamId === stream.id && screenAudioCtx) {
+      if (screenAudioStreamId === stream.id && (screenAudioCtx || document.getElementById('screen-audio-direct'))) {
         applyScreenVolumeUi();
         return;
       }
       resetScreenAudioMixer();
       screenAudioStreamId = stream.id;
+      document.getElementById('screen-status-label').textContent = 'SES AKTİF';
       try {
         screenAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
         const src = screenAudioCtx.createMediaStreamSource(stream);
@@ -896,8 +987,26 @@
         document.getElementById('remote-audios').appendChild(outEl);
         applySinkId(outEl);
         applyScreenVolumeUi();
-        outEl.play().catch(() => {});
-      } catch (e) {}
+        outEl.play().catch(() => attachDirectScreenAudio(stream));
+        if (screenAudioCtx.state === 'suspended') screenAudioCtx.resume().catch(() => {});
+      } catch (e) {
+        attachDirectScreenAudio(stream);
+      }
+    }
+
+    function attachDirectScreenAudio(stream) {
+      let directEl = document.getElementById('screen-audio-direct');
+      if (!directEl) {
+        directEl = document.createElement('audio');
+        directEl.id = 'screen-audio-direct';
+        directEl.autoplay = true;
+        directEl.playsInline = true;
+        document.getElementById('remote-audios').appendChild(directEl);
+      }
+      directEl.srcObject = stream;
+      applySinkId(directEl);
+      applyScreenVolumeUi();
+      directEl.play().catch(() => {});
     }
 
     screenVolSlider.addEventListener('input', (e) => { screenVolume = Number(e.target.value); applyScreenVolumeUi(); savePrefs(); });
@@ -964,16 +1073,15 @@
       try { await el.setSinkId(selectedOutputId); } catch (e) {}
     }
 
-    // --- WEBRTC SES (GLARE / ROLLBACK KORUMALI) ---
+    // --- WEBRTC SES ---
     function createVoicePeer(targetId) {
       if (voicePeers[targetId]) return voicePeers[targetId];
       const pc = new RTCPeerConnection(ICE_SERVERS);
       voicePeers[targetId] = pc;
+      voiceIceQueue[targetId] = voiceIceQueue[targetId] || [];
       if (localStream) localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
       pc.onicecandidate = (e) => { if (e.candidate) publishSignal({ type: 'voice_ice', targetId, candidate: e.candidate }); };
-      pc.ontrack = (e) => {
-        attachUserAudio(targetId, e.streams[0]);
-      };
+      pc.ontrack = (e) => attachUserAudio(targetId, e.streams[0]);
       pc.onconnectionstatechange = () => {
         if (['failed', 'closed'].includes(pc.connectionState)) {
           closeVoicePeer(targetId);
@@ -1006,6 +1114,7 @@
         await pc.setLocalDescription({ type: 'rollback' });
       }
       await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+      await flushIceQueue(pc, voiceIceQueue[senderId]);
       if (sdp.type === 'offer') {
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
@@ -1014,7 +1123,7 @@
     }
 
     function closeVoicePeer(peerId) {
-      voicePeers[peerId]?.close(); delete voicePeers[peerId]; delete voiceMakingOffer[peerId];
+      voicePeers[peerId]?.close(); delete voicePeers[peerId]; delete voiceMakingOffer[peerId]; delete voiceIceQueue[peerId];
       userBoostNodes[peerId]?.ctx?.close?.().catch(() => {}); delete userBoostNodes[peerId];
       document.getElementById(`audio_${peerId}`)?.remove();
     }
@@ -1024,6 +1133,7 @@
       if (streamPeers[targetId]) return streamPeers[targetId];
       const pc = new RTCPeerConnection(ICE_SERVERS);
       streamPeers[targetId] = pc;
+      streamIceQueue[targetId] = streamIceQueue[targetId] || [];
       if (screenStream) {
         screenStream.getTracks().forEach(t => pc.addTrack(t, screenStream));
       }
@@ -1031,15 +1141,21 @@
       pc.ontrack = (e) => {
         if (watchingStreamOwnerId !== targetId) return;
         clearTimeout(watchRetryTimer);
+        const stream = e.streams[0] || new MediaStream([e.track]);
         if (e.track.kind === 'video') {
-          screenVideo.srcObject = e.streams[0];
+          screenVideo.srcObject = stream;
           screenVideo.muted = true;
           screenStage.classList.remove('hidden');
+          document.getElementById('screen-status-label').textContent = 'GÖRÜNTÜ AKTİF';
+          screenVideo.play().catch(() => {});
         } else if (e.track.kind === 'audio') {
-          attachScreenAudioMixer(e.streams[0]);
+          attachScreenAudioMixer(stream);
         }
       };
       pc.onconnectionstatechange = () => {
+        if (watchingStreamOwnerId === targetId) {
+          document.getElementById('screen-status-label').textContent = pc.connectionState.toUpperCase();
+        }
         if (['failed', 'closed'].includes(pc.connectionState)) {
           closeStreamPeer(targetId);
           if (watchingStreamOwnerId === targetId) publishSignal({ type: 'stream_watch', targetId });
@@ -1071,6 +1187,7 @@
         await pc.setLocalDescription({ type: 'rollback' });
       }
       await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+      await flushIceQueue(pc, streamIceQueue[senderId]);
       if (sdp.type === 'offer') {
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
@@ -1082,6 +1199,7 @@
       streamPeers[peerId]?.close();
       delete streamPeers[peerId];
       delete streamMakingOffer[peerId];
+      delete streamIceQueue[peerId];
     }
 
     // --- SOHBET & KANALLAR ---
@@ -1098,7 +1216,7 @@
       channelMessages[activeTextChannel].push(msgObj);
       if (channelMessages[activeTextChannel].length > 100) channelMessages[activeTextChannel].shift();
       renderChatMessages();
-      if (mqttClient?.connected) mqttClient.publish(`blahchat/v5/${roomCode}/chat`, JSON.stringify(msgObj));
+      if (mqttClient?.connected) mqttClient.publish(`blahchat/v6/${roomCode}/chat`, JSON.stringify(msgObj));
       input.value = '';
     });
 
@@ -1130,7 +1248,7 @@
         <div class="bg-[#0d0d0d] border border-[#262626] p-4">
           <div class="flex items-center justify-between mb-1">
             <span class="text-white font-black text-xs uppercase tracking-widest">#${activeTextChannel} AKIŞI</span>
-            <span class="text-[10px] font-mono text-[#ceff00]">BLAH CHAT v0.5</span>
+            <span class="text-[10px] font-mono text-[#ceff00]">BLAH CHAT v0.6</span>
           </div>
           <p class="text-xs text-[#8e8e93]">Oturum Kodu: <b class="text-white font-mono">${roomCode}</b></p>
         </div>
@@ -1342,6 +1460,8 @@
       }
       const scrOut = document.getElementById('screen-audio-out');
       if (scrOut) await applySinkId(scrOut);
+      const scrDir = document.getElementById('screen-audio-direct');
+      if (scrDir) await applySinkId(scrDir);
 
       if (localStream) {
         try {
