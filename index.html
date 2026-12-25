@@ -180,7 +180,7 @@
         <div class="text-right">
           <div id="session-timer" class="text-[11px] font-mono text-white font-bold">00:00</div>
           <div class="flex items-center justify-end gap-1 text-[9px] text-[#ceff00] uppercase font-bold">
-            <span id="conn-dot" class="w-1.5 h-1.5 rounded-full bg-[#ceff00]"></span> CANLI
+            <span id="conn-dot" class="w-1.5 h-1.5 rounded-full bg-[#ceff00]"></span> <span id="conn-label">CANLI</span>
           </div>
         </div>
       </div>
@@ -420,7 +420,7 @@
     const voiceMakingOffer = {};
     const streamPeers = {};
     const streamMakingOffer = {};
-    const userBoostNodes = {}; // userId -> { ctx, gain } (sadece >100% için)
+    const userBoostNodes = {};
     let screenGainNode = null, screenAudioCtx = null, screenAudioStreamId = null;
 
     const lobbyScreen = document.getElementById('lobby-screen');
@@ -431,6 +431,13 @@
     const lobbyStatusText = document.getElementById('lobby-status-text');
     const screenStage = document.getElementById('screen-stage');
     const screenVideo = document.getElementById('screen-video');
+
+    function unlockRemoteAudios() {
+      document.querySelectorAll('#remote-audios audio').forEach(el => {
+        if (el.srcObject) el.play().catch(() => {});
+      });
+    }
+    window.addEventListener('pointerdown', unlockRemoteAudios, { passive: true });
 
     function loadPrefs() {
       try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (e) { return {}; }
@@ -495,6 +502,15 @@
       return ['#ffffff', '#ceff00', '#a1a1aa'].includes(bgHex.toLowerCase()) ? '#000000' : '#ffffff';
     }
 
+    function setConnectionStatus(live) {
+      const dot = document.getElementById('conn-dot');
+      const lbl = document.getElementById('conn-label');
+      if (!dot || !lbl) return;
+      dot.className = `w-1.5 h-1.5 rounded-full ${live ? 'bg-[#ceff00]' : 'bg-[#8e8e93]'}`;
+      lbl.textContent = live ? 'CANLI' : 'KOPUK';
+      lbl.parentElement.className = `flex items-center justify-end gap-1 text-[9px] uppercase font-bold ${live ? 'text-[#ceff00]' : 'text-[#8e8e93]'}`;
+    }
+
     setInterval(() => {
       if (!sessionStart) return;
       const diff = Math.floor((Date.now() - sessionStart) / 1000);
@@ -531,6 +547,7 @@
 
       mqttClient.on('connect', () => {
         connectedOnce = true; clearTimeout(fallbackTimer); sessionStart = Date.now();
+        setConnectionStatus(true);
         const topicBase = `blahchat/v5/${roomCode}`;
         mqttClient.subscribe(`${topicBase}/signal`);
         mqttClient.subscribe(`${topicBase}/chat`);
@@ -582,6 +599,9 @@
           if (changed) renderMembers();
         }, 3500);
       });
+
+      mqttClient.on('offline', () => setConnectionStatus(false));
+      mqttClient.on('reconnect', () => setConnectionStatus(false));
 
       mqttClient.on('message', (topic, payload) => {
         try {
@@ -671,7 +691,7 @@
       } else if (data.type === 'stream_offer' && data.targetId === myId) {
         await handleStreamOffer(data.senderId, data.sdp);
       } else if (data.type === 'stream_answer' && data.targetId === myId) {
-        await streamPeers[data.senderId]?.setRemoteDescription(new RTCSessionDescription(data.sdp));
+        await streamPeers[data.senderId]?.setRemoteDescription(new RTCSessionDescription(sdp));
       } else if (data.type === 'stream_ice' && data.targetId === myId) {
         try { await streamPeers[data.senderId]?.addIceCandidate(new RTCIceCandidate(data.candidate)); } catch (e) {}
       }
@@ -944,7 +964,7 @@
       try { await el.setSinkId(selectedOutputId); } catch (e) {}
     }
 
-    // --- WEBRTC SES ---
+    // --- WEBRTC SES (GLARE / ROLLBACK KORUMALI) ---
     function createVoicePeer(targetId) {
       if (voicePeers[targetId]) return voicePeers[targetId];
       const pc = new RTCPeerConnection(ICE_SERVERS);
@@ -954,7 +974,12 @@
       pc.ontrack = (e) => {
         attachUserAudio(targetId, e.streams[0]);
       };
-      pc.onconnectionstatechange = () => { if (['disconnected', 'failed', 'closed'].includes(pc.connectionState)) closeVoicePeer(targetId); };
+      pc.onconnectionstatechange = () => {
+        if (['failed', 'closed'].includes(pc.connectionState)) {
+          closeVoicePeer(targetId);
+          if (activeVoiceChannel && myId < targetId) initiateVoiceCall(targetId);
+        }
+      };
       return pc;
     }
 
@@ -975,8 +1000,11 @@
       if (!activeVoiceChannel) return;
       const pc = createVoicePeer(senderId);
       const polite = myId > senderId;
-      const collision = sdp.type === 'offer' && (voiceMakingOffer[senderId] || pc.signalingState !== 'stable');
-      if (collision && !polite) return;
+      const offerCollision = sdp.type === 'offer' && (voiceMakingOffer[senderId] || pc.signalingState !== 'stable');
+      if (offerCollision) {
+        if (!polite) return;
+        await pc.setLocalDescription({ type: 'rollback' });
+      }
       await pc.setRemoteDescription(new RTCSessionDescription(sdp));
       if (sdp.type === 'offer') {
         const answer = await pc.createAnswer();
@@ -1038,7 +1066,10 @@
       const pc = createStreamPeer(senderId);
       const polite = myId > senderId;
       const offerCollision = sdp.type === 'offer' && (streamMakingOffer[senderId] || pc.signalingState !== 'stable');
-      if (offerCollision && !polite) return;
+      if (offerCollision) {
+        if (!polite) return;
+        await pc.setLocalDescription({ type: 'rollback' });
+      }
       await pc.setRemoteDescription(new RTCSessionDescription(sdp));
       if (sdp.type === 'offer') {
         const answer = await pc.createAnswer();
