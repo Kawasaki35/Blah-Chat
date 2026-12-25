@@ -1,0 +1,1238 @@
+index.html
+%100
+<!DOCTYPE html>
+<html lang="tr" data-theme="amoled">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>BLAH Chat v0.6 — Sunum Sürümü</title>
+  <style>
+    :root {
+      --bg: #000000;
+      --panel: #0c0c0e;
+      --panel-2: #151519;
+      --border: #27272d;
+      --text: #f4f4f6;
+      --muted: #9ca3af;
+      --accent: #ffffff;
+      --accent-fg: #000000;
+      --danger: #ef4444;
+      --font-size: 14px;
+      --msg-pad: 10px 12px;
+    }
+    [data-theme="charcoal"] {
+      --bg: #111215;
+      --panel: #18191e;
+      --panel-2: #22242b;
+      --border: #323640;
+      --text: #f3f4f6;
+      --muted: #a1a1aa;
+      --accent: #e5e7eb;
+      --accent-fg: #111215;
+    }
+    [data-theme="light"] {
+      --bg: #f3f4f6;
+      --panel: #ffffff;
+      --panel-2: #f9fafb;
+      --border: #d4d4d8;
+      --text: #09090b;
+      --muted: #52525b;
+      --accent: #09090b;
+      --accent-fg: #ffffff;
+    }
+    * { box-sizing: border-box; }
+    html, body {
+      margin: 0;
+      height: 100dvh;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      font-size: var(--font-size);
+    }
+    .app {
+      display: grid;
+      grid-template-columns: 70px 260px minmax(0, 1fr) 245px;
+      height: 100dvh;
+      width: 100%;
+    }
+    .app.thread-open {
+      grid-template-columns: 70px 240px minmax(0, 1fr) 310px;
+    }
+    .col {
+      min-width: 0;
+      min-height: 0;
+      display: flex;
+      flex-direction: column;
+      border-right: 1px solid var(--border);
+      background: var(--panel);
+    }
+    .col:last-child { border-right: 0; }
+    .servers {
+      background: var(--bg);
+      align-items: center;
+      padding: 10px 0;
+      gap: 8px;
+    }
+    .s-btn {
+      width: 44px;
+      height: 44px;
+      border-radius: 12px;
+      border: 1px solid var(--border);
+      background: var(--panel);
+      color: var(--text);
+      font-weight: 700;
+      cursor: pointer;
+    }
+    .s-btn.active {
+      background: var(--accent);
+      color: var(--accent-fg);
+    }
+    .hdr {
+      height: 52px;
+      padding: 0 12px;
+      flex-shrink: 0;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      border-bottom: 1px solid var(--border);
+      background: var(--panel);
+    }
+    .hdr-title {
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .scroll {
+      flex: 1;
+      min-height: 0;
+      overflow-y: auto;
+      padding: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .sec-title {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--muted);
+      margin-top: 4px;
+    }
+    .item {
+      padding: 8px 10px;
+      border-radius: 8px;
+      cursor: pointer;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      background: transparent;
+      border: 1px solid transparent;
+      color: var(--text);
+      text-align: left;
+      width: 100%;
+    }
+    .item:hover, .item.active {
+      background: var(--panel-2);
+      border-color: var(--border);
+    }
+    .badge {
+      font-size: 11px;
+      padding: 2px 6px;
+      border-radius: 999px;
+      background: var(--accent);
+      color: var(--accent-fg);
+      font-weight: 700;
+      flex-shrink: 0;
+    }
+    .msg {
+      padding: var(--msg-pad);
+      border-radius: 10px;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .msg.pinned { border-color: var(--accent); }
+    .msg-head {
+      display: flex;
+      justify-content: space-between;
+      gap: 8px;
+      font-size: 12px;
+      color: var(--muted);
+    }
+    .msg-body {
+      line-height: 1.45;
+      word-break: break-word;
+      white-space: pre-wrap;
+    }
+    .msg-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+    }
+    .spoiler {
+      background: var(--border);
+      color: transparent;
+      border-radius: 4px;
+      padding: 0 4px;
+      cursor: pointer;
+    }
+    .spoiler.open {
+      background: var(--panel-2);
+      color: var(--text);
+    }
+    code {
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 5px;
+      padding: 1px 5px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    pre {
+      margin: 0;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      overflow-x: auto;
+      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
+    }
+    .btn {
+      padding: 6px 10px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      color: var(--text);
+      cursor: pointer;
+      font-size: 12px;
+      white-space: nowrap;
+    }
+    .btn:hover { border-color: var(--accent); }
+    .btn.primary {
+      background: var(--accent);
+      color: var(--accent-fg);
+      font-weight: 600;
+    }
+    .composer {
+      flex-shrink: 0;
+      padding: 10px 12px;
+      border-top: 1px solid var(--border);
+      background: var(--panel);
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+    .composer-row {
+      display: flex;
+      gap: 8px;
+      align-items: center;
+    }
+    input, textarea, select {
+      background: var(--panel-2);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 8px 10px;
+      font: inherit;
+    }
+    textarea {
+      flex: 1;
+      resize: none;
+      min-height: 40px;
+      max-height: 110px;
+    }
+    .voice-box {
+      border: 1px solid var(--border);
+      background: var(--panel-2);
+      border-radius: 8px;
+      padding: 8px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      font-size: 12px;
+    }
+    .soundboard {
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 6px;
+    }
+    .modal-backdrop, .lock-screen {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.72);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 60;
+    }
+    .modal-backdrop.open, .lock-screen.open { display: flex; }
+    .modal {
+      width: min(700px, 100%);
+      max-height: 88dvh;
+      overflow: auto;
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 12px;
+      padding: 16px;
+      display: flex;
+      flex-direction: column;
+      gap: 10px;
+    }
+    .toast {
+      position: fixed;
+      bottom: 16px;
+      left: 50%;
+      transform: translateX(-50%);
+      background: var(--accent);
+      color: var(--accent-fg);
+      padding: 8px 14px;
+      border-radius: 999px;
+      font-size: 12px;
+      font-weight: 700;
+      z-index: 90;
+      display: none;
+    }
+    .error-banner {
+      position: fixed;
+      bottom: 12px;
+      right: 12px;
+      z-index: 100;
+      max-width: 420px;
+      background: #1f1113;
+      color: #fecaca;
+      border: 1px solid var(--danger);
+      border-radius: 10px;
+      padding: 12px;
+      display: none;
+    }
+    .img-thumb {
+      max-width: 280px;
+      max-height: 200px;
+      border-radius: 8px;
+      border: 1px solid var(--border);
+      cursor: pointer;
+    }
+    @media (max-width: 960px) {
+      .app, .app.thread-open {
+        grid-template-columns: 60px minmax(0, 1fr);
+      }
+      .col.channels, .col.right-col {
+        display: none;
+      }
+      .app.show-channels .col.channels {
+        display: flex;
+        position: fixed;
+        left: 60px;
+        top: 0;
+        bottom: 0;
+        width: 255px;
+        z-index: 40;
+      }
+      .app.show-right .col.right-col {
+        display: flex;
+        position: fixed;
+        right: 0;
+        top: 0;
+        bottom: 0;
+        width: 280px;
+        z-index: 40;
+      }
+    }
+  </style>
+</head>
+<body>
+  <div id="app" class="app">
+    <aside class="col servers" id="serverList"></aside>
+
+    <aside class="col channels">
+      <div class="hdr">
+        <span class="hdr-title" id="serverName">BLAH Chat</span>
+        <button class="btn" id="pinLockBtn" title="PIN Kilidi">PIN</button>
+      </div>
+      <div class="scroll" id="channelList"></div>
+      <div class="composer">
+        <div class="voice-box">
+          <div style="display:flex;justify-content:space-between;align-items:center">
+            <strong id="voiceRoomLabel">Sesli Oda: Bağlı değil</strong>
+            <span id="speakingTag" style="color:var(--muted)">Sessiz</span>
+          </div>
+          <div class="composer-row">
+            <button class="btn" id="muteBtn">Mik: Açık</button>
+            <button class="btn" id="deafenBtn">Kulaklık: Açık</button>
+            <button class="btn" id="pttBtn">Space Bas-Konuş</button>
+            <button class="btn" id="leaveVoiceBtn">Çık</button>
+          </div>
+          <div class="soundboard">
+            <button class="btn" data-sfx="ping">Ping</button>
+            <button class="btn" data-sfx="drum">Bass</button>
+            <button class="btn" data-sfx="chime">Zil</button>
+          </div>
+        </div>
+        <div class="composer-row">
+          <select id="themeSelect" style="flex:1">
+            <option value="amoled">AMOLED</option>
+            <option value="charcoal">Kömür</option>
+            <option value="light">Beyaz</option>
+          </select>
+          <select id="densitySelect">
+            <option value="normal">Normal</option>
+            <option value="compact">Sıkı</option>
+          </select>
+        </div>
+      </div>
+    </aside>
+
+    <main class="col" style="background:var(--bg)">
+      <div class="hdr">
+        <div style="display:flex;align-items:center;gap:8px;min-width:0">
+          <button class="btn" id="toggleChannelsBtn">Kanallar</button>
+          <span class="hdr-title" id="channelTitle"># genel</span>
+        </div>
+        <div style="display:flex;gap:6px;align-items:center;flex-wrap:wrap">
+          <span class="btn" id="p2pStatus">Yerel / BC</span>
+          <button class="btn" id="searchBtn">Ara</button>
+          <button class="btn primary" id="p2pBtn">P2P</button>
+          <button class="btn" id="exportBtn">Yedek</button>
+          <button class="btn" id="toggleRightBtn">Panel</button>
+        </div>
+      </div>
+
+      <div id="replyBanner" style="display:none;padding:6px 12px;border-bottom:1px solid var(--border);background:var(--panel-2);font-size:12px;justify-content:space-between;align-items:center">
+        <span id="replyText"></span>
+        <button class="btn" id="cancelReplyBtn">İptal</button>
+      </div>
+
+      <div class="scroll" id="messageList"></div>
+
+      <div class="composer" id="composer">
+        <div id="recBar" style="display:none;align-items:center;justify-content:space-between;gap:8px">
+          <span id="recTimer">Ses kaydı: 00:00</span>
+          <div style="display:flex;gap:6px">
+            <button class="btn" id="cancelRecBtn">İptal</button>
+            <button class="btn primary" id="sendRecBtn">Gönder</button>
+          </div>
+        </div>
+        <div class="composer-row" id="textBar">
+          <input type="text" id="authorInput" value="Can" style="width:92px" title="Kullanıcı adı" />
+          <textarea id="msgInput" placeholder="Mesaj yaz... (/zar, /anket, /xox, /tkm, /yazi-tura)"></textarea>
+          <input type="file" id="imgInput" accept="image/*" style="display:none" />
+          <button class="btn" id="imgBtn" title="Görsel ekle">Görsel</button>
+          <button class="btn" id="recBtn" title="Sesli not">Ses</button>
+          <button class="btn primary" id="sendBtn">Gönder</button>
+        </div>
+        <div style="display:flex;justify-content:space-between;font-size:11px;color:var(--muted)">
+          <span id="draftInfo">Hazır</span>
+          <label style="display:flex;align-items:center;gap:4px;cursor:pointer">
+            <input type="checkbox" id="silentCheck" /> Sessiz gönder
+          </label>
+        </div>
+      </div>
+    </main>
+
+    <aside class="col right-col">
+      <div class="hdr">
+        <span class="hdr-title" id="rightTitle">Üyeler & Sabitler</span>
+        <button class="btn" id="closeThreadBtn" style="display:none">Kapat</button>
+      </div>
+      <div class="scroll" id="rightList"></div>
+    </aside>
+  </div>
+
+  <div class="modal-backdrop" id="p2pModal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong>WebRTC P2P Bağlantı (Manuel SDP Offer / Answer)</strong>
+        <button class="btn" id="closeP2pBtn">Kapat</button>
+      </div>
+      <p style="margin:0;font-size:12px;color:var(--muted)">
+        Aynı tarayıcıdaki sekmeler <code>BroadcastChannel</code> ile anında eşitlenir. Farklı cihazlarda 1. cihaz <b>Teklif Üret</b> yapar, 2. cihaz yapıştırıp <b>Yanıt Üret</b> yapar, 1. cihaz yanıtı bağlar.
+      </p>
+      <div style="display:flex;gap:8px;flex-wrap:wrap">
+        <button class="btn primary" id="makeOfferBtn">1. Teklif Üret</button>
+        <button class="btn" id="makeAnswerBtn">2. Teklifi Al & Yanıt Üret</button>
+        <button class="btn" id="setAnswerBtn">3. Yanıtı Bağla</button>
+        <button class="btn" id="copySdpBtn">Kopyala</button>
+      </div>
+      <textarea id="sdpBox" rows="8" placeholder="SDP Offer / Answer JSON..."></textarea>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="toolModal">
+    <div class="modal">
+      <div style="display:flex;justify-content:space-between;align-items:center">
+        <strong id="toolTitle">Araçlar</strong>
+        <button class="btn" id="closeToolBtn">Kapat</button>
+      </div>
+      <div id="toolBody" style="display:flex;flex-direction:column;gap:8px"></div>
+    </div>
+  </div>
+
+  <div class="modal-backdrop" id="lightboxModal">
+    <div class="modal" style="align-items:center">
+      <img id="lightboxImg" style="max-width:100%;max-height:72dvh;border-radius:8px" alt="Önizleme" />
+      <button class="btn" id="closeLightboxBtn">Kapat</button>
+    </div>
+  </div>
+
+  <div class="lock-screen" id="pinScreen">
+    <div class="modal" style="max-width:340px">
+      <strong>BLAH Chat PIN Kilidi</strong>
+      <input type="password" id="pinInput" maxlength="6" placeholder="PIN gir (varsayılan: 1234)" />
+      <button class="btn primary" id="unlockBtn">Kilidi Aç</button>
+    </div>
+  </div>
+
+  <div class="toast" id="toast"></div>
+  <div class="error-banner" id="errBanner">
+    <div id="errText" style="font-size:12px;margin-bottom:8px"></div>
+    <button class="btn" id="resetAppBtn">Sıfırla ve Yenile</button>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "blah_chat_compiled_v1";
+    const CHANNEL_NAME = "blah_chat_compiled_bc";
+    const clientId = "c_" + Math.random().toString(36).slice(2, 8);
+    const bc = "BroadcastChannel" in window ? new BroadcastChannel(CHANNEL_NAME) : null;
+
+    const defaultState = () => ({
+      theme: "amoled",
+      density: "normal",
+      pin: "1234",
+      locked: false,
+      activeServer: "s-main",
+      activeChannel: "c-genel",
+      voiceRoom: null,
+      muted: false,
+      deafened: false,
+      ptt: false,
+      servers: [
+        { id: "s-main", name: "BLAH Merkez", code: "BL" },
+        { id: "s-lab", name: "Oyun & P2P", code: "P2" }
+      ],
+      channels: [
+        { id: "c-genel", serverId: "s-main", type: "text", name: "genel" },
+        { id: "c-duyuru", serverId: "s-main", type: "text", name: "sunum-notlari" },
+        { id: "v-lounge", serverId: "s-main", type: "voice", name: "Sesli Salon" },
+        { id: "c-p2p", serverId: "s-lab", type: "text", name: "p2p-kopru" },
+        { id: "v-stage", serverId: "s-lab", type: "voice", name: "Canli Sahne" }
+      ],
+      members: ["Can", "Ege", "Altan", "Misafir"],
+      messages: {
+        "c-genel": [
+          {
+            id: "m-init",
+            author: "Sistem",
+            text: "BLAH Chat v0.6 sunum sürümü hazır. **Kalın**, *italik*, `kod`, ||spoiler||, /zar, /anket ve sesli not desteklenir.",
+            ts: Date.now() - 60000,
+            pinned: true,
+            reactions: { "👍": ["Can"] },
+            replies: []
+          }
+        ],
+        "c-duyuru": [],
+        "c-p2p": []
+      },
+      drafts: {}
+    });
+
+    let state = loadState();
+    let replyToId = null;
+    let activeThreadMsgId = null;
+    let pc = null;
+    let dc = null;
+    let pendingQueue = [];
+    let audioCtx = null;
+
+    function showError(msg) {
+      const el = document.getElementById("errBanner");
+      const txt = document.getElementById("errText");
+      if (txt) txt.textContent = String(msg);
+      if (el) el.style.display = "block";
+    }
+    window.addEventListener("error", e => showError(e.message || "Beklenmeyen hata"));
+    window.addEventListener("unhandledrejection", e => showError(e.reason?.message || e.reason || "Promise hatası"));
+
+    function showToast(msg) {
+      const el = document.getElementById("toast");
+      el.textContent = msg;
+      el.style.display = "block";
+      clearTimeout(showToast._t);
+      showToast._t = setTimeout(() => { el.style.display = "none"; }, 2200);
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return defaultState();
+        return { ...defaultState(), ...JSON.parse(raw) };
+      } catch {
+        return defaultState();
+      }
+    }
+
+    function saveState(sync = true) {
+      try { localStorage.setItem(STORAGE_KEY, JSON.stringify(state)); } catch {}
+      if (!sync) return;
+      const payload = { type: "state", sender: clientId, state };
+      if (bc) bc.postMessage(payload);
+      sendP2P(payload);
+    }
+
+    function getAudioCtx() {
+      if (!audioCtx) {
+        const AC = window.AudioContext || window.webkitAudioContext;
+        if (AC) audioCtx = new AC();
+      }
+      return audioCtx;
+    }
+
+    function playSfx(kind) {
+      if (state.deafened) return;
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      const freqs = { ping: 880, drum: 110, chime: 1320 };
+      osc.type = kind === "drum" ? "triangle" : "sine";
+      osc.frequency.value = freqs[kind] || 660;
+      gain.gain.value = 0.08;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.16);
+    }
+
+    function escapeHtml(s) {
+      return String(s)
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;");
+    }
+
+    function formatText(text) {
+      let out = escapeHtml(text || "");
+      out = out.replace(/```([\s\S]*?)```/g, "<pre>$1</pre>");
+      out = out.replace(/`([^`]+)`/g, "<code>$1</code>");
+      out = out.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+      out = out.replace(/\*([^*]+)\*/g, "<em>$1</em>");
+      out = out.replace(/\|\|([^|]+)\|\|/g, '<span class="spoiler" onclick="this.classList.toggle(\'open\')">$1</span>');
+      return out;
+    }
+
+    function getChannelMessages(chId) {
+      if (!state.messages[chId]) state.messages[chId] = [];
+      return state.messages[chId];
+    }
+
+    function appendMessage(chId, msg, broadcast = true) {
+      const list = getChannelMessages(chId);
+      if (list.some(m => m.id === msg.id)) return;
+      list.push(msg);
+      if (broadcast) {
+        const pkt = { type: "msg", sender: clientId, chId, msg };
+        if (bc) bc.postMessage(pkt);
+        if (dc && dc.readyState === "open") {
+          dc.send(JSON.stringify(pkt));
+        } else {
+          pendingQueue.push(pkt);
+        }
+      }
+      saveState(false);
+      render();
+      const box = document.getElementById("messageList");
+      box.scrollTop = box.scrollHeight;
+    }
+
+    function handleCommand(raw) {
+      const cmd = raw.trim().toLowerCase();
+      if (cmd === "/zar") return `🎲 Zar sonucu: **${Math.floor(Math.random() * 6) + 1}**`;
+      if (cmd === "/yazi-tura") return `🪙 Sonuç: **${Math.random() < 0.5 ? "Yazı" : "Tura"}**`;
+      if (cmd === "/tkm") {
+        const picks = ["Taş", "Kağıt", "Makas"];
+        return `✊ Seçim: **${picks[Math.floor(Math.random() * 3)]}**`;
+      }
+      if (cmd === "/xox") return "🎮 XOX başlatıldı: `X | _ | _` — Yanıtla hamleni yaz.";
+      if (cmd.startsWith("/anket ")) {
+        const q = raw.slice(7).trim() || "Hızlı oylama";
+        return `📊 Anket: **${q}** — 👍 Evet / 👎 Hayır`;
+      }
+      return null;
+    }
+
+    function sendCurrentMessage(extra = {}) {
+      const input = document.getElementById("msgInput");
+      const author = (document.getElementById("authorInput").value || "Can").trim();
+      const raw = (input.value || "").trim();
+      if (!raw && !extra.audioData && !extra.imageData) return;
+
+      const chId = state.activeChannel;
+      const cmdResult = raw.startsWith("/") ? handleCommand(raw) : null;
+      const msg = {
+        id: "m_" + Date.now() + "_" + Math.random().toString(36).slice(2, 6),
+        author,
+        text: cmdResult || raw,
+        audioData: extra.audioData || null,
+        audioDuration: extra.audioDuration || 0,
+        imageData: extra.imageData || null,
+        replyTo: replyToId,
+        silent: !!document.getElementById("silentCheck").checked,
+        ts: Date.now(),
+        pinned: false,
+        reactions: {},
+        replies: []
+      };
+
+      appendMessage(chId, msg, true);
+      if (!msg.silent) playSfx("ping");
+      input.value = "";
+      replyToId = null;
+      delete state.drafts[chId];
+      saveState(false);
+      render();
+    }
+
+    let mediaRecorder = null;
+    let recChunks = [];
+    let recTimer = null;
+    let recSec = 0;
+    let simAudio = false;
+
+    async function startVoiceNote() {
+      recChunks = [];
+      recSec = 0;
+      simAudio = false;
+      document.getElementById("recBar").style.display = "flex";
+      document.getElementById("textBar").style.display = "none";
+      recTimer = setInterval(() => {
+        recSec++;
+        const mm = String(Math.floor(recSec / 60)).padStart(2, "0");
+        const ss = String(recSec % 60).padStart(2, "0");
+        document.getElementById("recTimer").textContent = `Ses kaydı: ${mm}:${ss}`;
+      }, 1000);
+
+      try {
+        if (navigator.mediaDevices && navigator.mediaDevices.getUserMedia) {
+          const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+          mediaRecorder = new MediaRecorder(stream);
+          mediaRecorder.ondataavailable = e => { if (e.data.size > 0) recChunks.push(e.data); };
+          mediaRecorder.onstop = () => stream.getTracks().forEach(t => t.stop());
+          mediaRecorder.start();
+        } else {
+          simAudio = true;
+        }
+      } catch {
+        simAudio = true;
+      }
+    }
+
+    function stopVoiceNote(send) {
+      clearInterval(recTimer);
+      document.getElementById("recBar").style.display = "none";
+      document.getElementById("textBar").style.display = "flex";
+      if (!send) {
+        if (mediaRecorder && mediaRecorder.state !== "inactive") mediaRecorder.stop();
+        return;
+      }
+      const dur = Math.max(1, recSec);
+      if (mediaRecorder && mediaRecorder.state !== "inactive" && !simAudio) {
+        mediaRecorder.onstop = () => {
+          const blob = new Blob(recChunks, { type: "audio/webm" });
+          const reader = new FileReader();
+          reader.onload = () => sendCurrentMessage({ audioData: reader.result, audioDuration: dur });
+          reader.readAsDataURL(blob);
+        };
+        mediaRecorder.stop();
+      } else {
+        sendCurrentMessage({ audioData: "sim://synth", audioDuration: dur });
+      }
+    }
+
+    window.playVoiceNote = function(src, rate = 1) {
+      if (state.deafened) return;
+      if (src && src.startsWith("data:audio")) {
+        const audio = new Audio(src);
+        audio.playbackRate = rate;
+        audio.play().catch(() => {});
+        return;
+      }
+      const ctx = getAudioCtx();
+      if (!ctx) return;
+      const osc = ctx.createOscillator();
+      const gain = ctx.createGain();
+      osc.type = "triangle";
+      osc.frequency.setValueAtTime(340, ctx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(520, ctx.currentTime + 0.35 / rate);
+      gain.gain.value = 0.09;
+      osc.connect(gain);
+      gain.connect(ctx.destination);
+      osc.start();
+      osc.stop(ctx.currentTime + 0.4 / rate);
+    };
+
+    function waitIceComplete(peer) {
+      return new Promise(resolve => {
+        if (peer.iceGatheringState === "complete") return resolve();
+        const timer = setTimeout(resolve, 2500);
+        peer.addEventListener("icegatheringstatechange", () => {
+          if (peer.iceGatheringState === "complete") {
+            clearTimeout(timer);
+            resolve();
+          }
+        });
+      });
+    }
+
+    function ensurePeer(isOfferer) {
+      if (pc) pc.close();
+      pc = new RTCPeerConnection({ iceServers: [{ urls: "stun:stun.l.google.com:19302" }] });
+      pc.onconnectionstatechange = () => {
+        const st = pc.connectionState;
+        document.getElementById("p2pStatus").textContent = st === "connected" ? "P2P Bağlı" : "P2P: " + st;
+        if (st === "connected" && dc && dc.readyState === "open") {
+          while (pendingQueue.length) dc.send(JSON.stringify(pendingQueue.shift()));
+        }
+      };
+      if (isOfferer) {
+        dc = pc.createDataChannel("blah");
+        bindDataChannel(dc);
+      } else {
+        pc.ondatachannel = e => { dc = e.channel; bindDataChannel(dc); };
+      }
+    }
+
+    function bindDataChannel(ch) {
+      ch.onopen = () => {
+        document.getElementById("p2pStatus").textContent = "P2P Bağlı";
+        while (pendingQueue.length) ch.send(JSON.stringify(pendingQueue.shift()));
+      };
+      ch.onmessage = e => {
+        try { handleIncoming(JSON.parse(e.data)); } catch {}
+      };
+    }
+
+    function sendP2P(pkt) {
+      if (dc && dc.readyState === "open") {
+        try { dc.send(JSON.stringify(pkt)); } catch {}
+      }
+    }
+
+    function handleIncoming(pkt) {
+      if (!pkt || pkt.sender === clientId) return;
+      if (pkt.type === "msg") {
+        appendMessage(pkt.chId, pkt.msg, false);
+        if (!pkt.msg.silent) playSfx("ping");
+      } else if (pkt.type === "state") {
+        state = { ...state, ...pkt.state };
+        saveState(false);
+        render();
+      }
+    }
+
+    if (bc) bc.onmessage = e => handleIncoming(e.data);
+
+    function render() {
+      document.documentElement.setAttribute("data-theme", state.theme || "amoled");
+      document.documentElement.style.setProperty("--msg-pad", state.density === "compact" ? "6px 10px" : "10px 12px");
+      document.getElementById("themeSelect").value = state.theme;
+      document.getElementById("densitySelect").value = state.density;
+      document.getElementById("pinScreen").classList.toggle("open", !!state.locked);
+
+      const srvEl = document.getElementById("serverList");
+      srvEl.innerHTML = "";
+      state.servers.forEach(s => {
+        const b = document.createElement("button");
+        b.className = "s-btn" + (s.id === state.activeServer ? " active" : "");
+        b.textContent = s.code;
+        b.title = s.name;
+        b.onclick = () => {
+          state.activeServer = s.id;
+          const firstText = state.channels.find(c => c.serverId === s.id && c.type === "text");
+          if (firstText) state.activeChannel = firstText.id;
+          saveState(false);
+          render();
+        };
+        srvEl.appendChild(b);
+      });
+
+      const curSrv = state.servers.find(s => s.id === state.activeServer) || state.servers[0];
+      document.getElementById("serverName").textContent = curSrv.name;
+
+      const chEl = document.getElementById("channelList");
+      chEl.innerHTML = "";
+      const srvChs = state.channels.filter(c => c.serverId === curSrv.id);
+
+      const tTitle = document.createElement("div");
+      tTitle.className = "sec-title";
+      tTitle.textContent = "Metin Kanalları";
+      chEl.appendChild(tTitle);
+
+      srvChs.filter(c => c.type === "text").forEach(c => {
+        const b = document.createElement("button");
+        b.className = "item" + (c.id === state.activeChannel ? " active" : "");
+        b.innerHTML = `<span># ${escapeHtml(c.name)}</span><span class="badge">${(state.messages[c.id] || []).length}</span>`;
+        b.onclick = () => {
+          state.activeChannel = c.id;
+          activeThreadMsgId = null;
+          saveState(false);
+          render();
+        };
+        chEl.appendChild(b);
+      });
+
+      const vTitle = document.createElement("div");
+      vTitle.className = "sec-title";
+      vTitle.textContent = "Sesli Odalar";
+      chEl.appendChild(vTitle);
+
+      srvChs.filter(c => c.type === "voice").forEach(c => {
+        const joined = state.voiceRoom === c.id;
+        const b = document.createElement("button");
+        b.className = "item" + (joined ? " active" : "");
+        b.innerHTML = `<span>🔊 ${escapeHtml(c.name)}</span><span class="badge">${joined ? "Bağlı" : "Katıl"}</span>`;
+        b.onclick = () => {
+          state.voiceRoom = c.id;
+          playSfx("chime");
+          saveState(false);
+          render();
+          showToast(c.name + " odasına katıldın");
+        };
+        chEl.appendChild(b);
+      });
+
+      const vr = state.channels.find(c => c.id === state.voiceRoom);
+      document.getElementById("voiceRoomLabel").textContent = vr ? "Sesli: " + vr.name : "Sesli Oda: Bağlı değil";
+      document.getElementById("muteBtn").textContent = state.muted ? "Mik: Kapalı" : "Mik: Açık";
+      document.getElementById("deafenBtn").textContent = state.deafened ? "Kulaklık: Kapalı" : "Kulaklık: Açık";
+      document.getElementById("speakingTag").textContent = (!state.muted && (state.ptt || vr)) ? "Aktif" : "Sessiz";
+
+      const curCh = state.channels.find(c => c.id === state.activeChannel) || srvChs[0];
+      document.getElementById("channelTitle").textContent = "# " + curCh.name;
+      const msgInput = document.getElementById("msgInput");
+      if (document.activeElement !== msgInput) {
+        msgInput.value = state.drafts[curCh.id] || "";
+      }
+      document.getElementById("draftInfo").textContent = state.drafts[curCh.id] ? "Taslak kaydedildi" : "Hazır";
+
+      const rBanner = document.getElementById("replyBanner");
+      const rMsg = getChannelMessages(curCh.id).find(m => m.id === replyToId);
+      if (rMsg) {
+        rBanner.style.display = "flex";
+        document.getElementById("replyText").textContent = `Yanıtlanıyor: ${rMsg.author} — ${(rMsg.text || "").slice(0, 60)}`;
+      } else {
+        rBanner.style.display = "none";
+      }
+
+      const listEl = document.getElementById("messageList");
+      listEl.innerHTML = "";
+      const msgs = getChannelMessages(curCh.id);
+      msgs.forEach(m => {
+        const card = document.createElement("div");
+        card.className = "msg" + (m.pinned ? " pinned" : "");
+        const ref = m.replyTo ? msgs.find(x => x.id === m.replyTo) : null;
+        let html = `<div class="msg-head"><strong>${escapeHtml(m.author)}</strong><span>${new Date(m.ts).toLocaleTimeString("tr-TR", { hour: "2-digit", minute: "2-digit" })}${m.pinned ? " • Sabit" : ""}</span></div>`;
+        if (ref) html += `<div style="font-size:11px;color:var(--muted);border-left:2px solid var(--border);padding-left:6px">↩ ${escapeHtml(ref.author)}: ${escapeHtml((ref.text || "").slice(0, 70))}</div>`;
+        if (m.text) html += `<div class="msg-body">${formatText(m.text)}</div>`;
+        if (m.imageData) html += `<img class="img-thumb" src="${m.imageData}" onclick="openLightbox('${m.imageData}')" alt="Ek" />`;
+        if (m.audioData) {
+          html += `<div class="msg-actions">
+            <button class="btn" onclick="playVoiceNote('${m.audioData}', 1)">▶ Ses (${m.audioDuration}s)</button>
+            <button class="btn" onclick="playVoiceNote('${m.audioData}', 1.5)">1.5x</button>
+            <button class="btn" onclick="playVoiceNote('${m.audioData}', 2)">2x</button>
+          </div>`;
+        }
+        const rxHtml = Object.entries(m.reactions || {})
+          .map(([e, arr]) => `<button class="btn" onclick="toggleReaction('${m.id}','${e}')">${e} ${arr.length}</button>`)
+          .join("");
+        html += `<div class="msg-actions">
+          ${rxHtml}
+          <button class="btn" onclick="toggleReaction('${m.id}','👍')">👍</button>
+          <button class="btn" onclick="setReply('${m.id}')">Yanıt</button>
+          <button class="btn" onclick="togglePin('${m.id}')">${m.pinned ? "Sabiti Kaldır" : "Sabitle"}</button>
+          <button class="btn" onclick="openThread('${m.id}')">Thread (${(m.replies || []).length})</button>
+          <button class="btn" onclick="editMsg('${m.id}')">Düzenle</button>
+          <button class="btn" onclick="deleteMsg('${m.id}')">Sil</button>
+        </div>`;
+        card.innerHTML = html;
+        listEl.appendChild(card);
+      });
+
+      const appEl = document.getElementById("app");
+      const rightList = document.getElementById("rightList");
+      const closeThreadBtn = document.getElementById("closeThreadBtn");
+      rightList.innerHTML = "";
+
+      if (activeThreadMsgId) {
+        appEl.classList.add("thread-open");
+        closeThreadBtn.style.display = "inline-block";
+        const root = msgs.find(m => m.id === activeThreadMsgId);
+        document.getElementById("rightTitle").textContent = "Konu (Thread)";
+        if (root) {
+          const box = document.createElement("div");
+          box.className = "msg pinned";
+          box.innerHTML = `<div class="msg-head"><strong>${escapeHtml(root.author)}</strong></div><div class="msg-body">${formatText(root.text)}</div>`;
+          rightList.appendChild(box);
+          (root.replies || []).forEach(r => {
+            const rb = document.createElement("div");
+            rb.className = "msg";
+            rb.innerHTML = `<div class="msg-head"><strong>${escapeHtml(r.author)}</strong></div><div class="msg-body">${formatText(r.text)}</div>`;
+            rightList.appendChild(rb);
+          });
+          const row = document.createElement("div");
+          row.className = "composer-row";
+          row.innerHTML = `<input id="threadInput" placeholder="Thread yanıtı..." style="flex:1" /><button class="btn primary" id="sendThreadBtn">Yaz</button>`;
+          rightList.appendChild(row);
+          document.getElementById("sendThreadBtn").onclick = () => {
+            const inp = document.getElementById("threadInput");
+            if (!inp.value.trim()) return;
+            root.replies = root.replies || [];
+            root.replies.push({ author: document.getElementById("authorInput").value || "Can", text: inp.value.trim(), ts: Date.now() });
+            saveState(true);
+            render();
+          };
+        }
+      } else {
+        appEl.classList.remove("thread-open");
+        closeThreadBtn.style.display = "none";
+        document.getElementById("rightTitle").textContent = "Üyeler & Sabitler";
+        const mSec = document.createElement("div");
+        mSec.className = "sec-title";
+        mSec.textContent = "Üyeler";
+        rightList.appendChild(mSec);
+        state.members.forEach(name => {
+          const d = document.createElement("div");
+          d.className = "item";
+          d.textContent = "• " + name;
+          rightList.appendChild(d);
+        });
+        const pSec = document.createElement("div");
+        pSec.className = "sec-title";
+        pSec.textContent = "Sabitlenen Mesajlar";
+        rightList.appendChild(pSec);
+        msgs.filter(m => m.pinned).forEach(pm => {
+          const d = document.createElement("div");
+          d.className = "msg";
+          d.innerHTML = `<strong>${escapeHtml(pm.author)}</strong><div style="font-size:12px">${escapeHtml((pm.text || "").slice(0, 90))}</div>`;
+          rightList.appendChild(d);
+        });
+      }
+    }
+
+    window.setReply = id => { replyToId = id; render(); };
+    window.openThread = id => { activeThreadMsgId = id; render(); };
+    window.openLightbox = src => {
+      document.getElementById("lightboxImg").src = src;
+      document.getElementById("lightboxModal").classList.add("open");
+    };
+    window.togglePin = id => {
+      const m = getChannelMessages(state.activeChannel).find(x => x.id === id);
+      if (!m) return;
+      m.pinned = !m.pinned;
+      saveState(true);
+      render();
+    };
+    window.toggleReaction = (id, emoji) => {
+      const m = getChannelMessages(state.activeChannel).find(x => x.id === id);
+      if (!m) return;
+      const user = document.getElementById("authorInput").value || "Can";
+      m.reactions = m.reactions || {};
+      const arr = m.reactions[emoji] || [];
+      m.reactions[emoji] = arr.includes(user) ? arr.filter(u => u !== user) : [...arr, user];
+      if (!m.reactions[emoji].length) delete m.reactions[emoji];
+      saveState(true);
+      render();
+    };
+    window.editMsg = id => {
+      const m = getChannelMessages(state.activeChannel).find(x => x.id === id);
+      if (!m) return;
+      const next = prompt("Mesajı düzenle:", m.text || "");
+      if (next === null) return;
+      m.text = next;
+      saveState(true);
+      render();
+    };
+    window.deleteMsg = id => {
+      state.messages[state.activeChannel] = getChannelMessages(state.activeChannel).filter(x => x.id !== id);
+      if (activeThreadMsgId === id) activeThreadMsgId = null;
+      saveState(true);
+      render();
+    };
+
+    document.getElementById("sendBtn").onclick = () => sendCurrentMessage();
+    document.getElementById("msgInput").addEventListener("keydown", e => {
+      if (e.key === "Enter" && !e.shiftKey) {
+        e.preventDefault();
+        sendCurrentMessage();
+      }
+    });
+    document.getElementById("msgInput").addEventListener("input", e => {
+      state.drafts[state.activeChannel] = e.target.value;
+      saveState(false);
+    });
+    document.getElementById("cancelReplyBtn").onclick = () => { replyToId = null; render(); };
+    document.getElementById("closeThreadBtn").onclick = () => { activeThreadMsgId = null; render(); };
+
+    document.getElementById("imgBtn").onclick = () => document.getElementById("imgInput").click();
+    document.getElementById("imgInput").onchange = e => {
+      const f = e.target.files && e.target.files[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => sendCurrentMessage({ imageData: r.result });
+      r.readAsDataURL(f);
+      e.target.value = "";
+    };
+
+    document.getElementById("recBtn").onclick = startVoiceNote;
+    document.getElementById("cancelRecBtn").onclick = () => stopVoiceNote(false);
+    document.getElementById("sendRecBtn").onclick = () => stopVoiceNote(true);
+
+    document.getElementById("muteBtn").onclick = () => { state.muted = !state.muted; saveState(false); render(); };
+    document.getElementById("deafenBtn").onclick = () => { state.deafened = !state.deafened; saveState(false); render(); };
+    document.getElementById("leaveVoiceBtn").onclick = () => { state.voiceRoom = null; saveState(false); render(); };
+    const pttBtn = document.getElementById("pttBtn");
+    pttBtn.onpointerdown = () => { state.ptt = true; render(); };
+    pttBtn.onpointerup = pttBtn.onpointerleave = () => { state.ptt = false; render(); };
+    window.addEventListener("keydown", e => {
+      if (e.code === "Space" && document.activeElement.tagName !== "TEXTAREA" && document.activeElement.tagName !== "INPUT") {
+        state.ptt = true;
+        render();
+      }
+      if (e.key === "Escape") {
+        document.querySelectorAll(".modal-backdrop.open").forEach(m => m.classList.remove("open"));
+        document.getElementById("app").classList.remove("show-channels", "show-right");
+      }
+    });
+    window.addEventListener("keyup", e => {
+      if (e.code === "Space") { state.ptt = false; render(); }
+    });
+
+    document.querySelectorAll("[data-sfx]").forEach(btn => {
+      btn.onclick = () => playSfx(btn.dataset.sfx);
+    });
+
+    document.getElementById("themeSelect").onchange = e => { state.theme = e.target.value; saveState(false); render(); };
+    document.getElementById("densitySelect").onchange = e => { state.density = e.target.value; saveState(false); render(); };
+
+    document.getElementById("toggleChannelsBtn").onclick = () => document.getElementById("app").classList.toggle("show-channels");
+    document.getElementById("toggleRightBtn").onclick = () => document.getElementById("app").classList.toggle("show-right");
+
+    document.getElementById("pinLockBtn").onclick = () => { state.locked = true; saveState(false); render(); };
+    document.getElementById("unlockBtn").onclick = () => {
+      const inp = document.getElementById("pinInput");
+      if (inp.value === (state.pin || "1234")) {
+        state.locked = false;
+        inp.value = "";
+        saveState(false);
+        render();
+        showToast("Kilit açıldı");
+      } else {
+        showToast("Hatalı PIN");
+      }
+    };
+
+    document.getElementById("p2pBtn").onclick = () => document.getElementById("p2pModal").classList.add("open");
+    document.getElementById("closeP2pBtn").onclick = () => document.getElementById("p2pModal").classList.remove("open");
+    document.getElementById("closeToolBtn").onclick = () => document.getElementById("toolModal").classList.remove("open");
+    document.getElementById("closeLightboxBtn").onclick = () => document.getElementById("lightboxModal").classList.remove("open");
+
+    document.getElementById("makeOfferBtn").onclick = async () => {
+      ensurePeer(true);
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      await waitIceComplete(pc);
+      document.getElementById("sdpBox").value = JSON.stringify(pc.localDescription);
+      showToast("Teklif hazır");
+    };
+    document.getElementById("makeAnswerBtn").onclick = async () => {
+      const raw = document.getElementById("sdpBox").value.trim();
+      if (!raw) return showToast("Önce teklif yapıştır");
+      ensurePeer(false);
+      await pc.setRemoteDescription(JSON.parse(raw));
+      const ans = await pc.createAnswer();
+      await pc.setLocalDescription(ans);
+      await waitIceComplete(pc);
+      document.getElementById("sdpBox").value = JSON.stringify(pc.localDescription);
+      showToast("Yanıt hazır");
+    };
+    document.getElementById("setAnswerBtn").onclick = async () => {
+      const raw = document.getElementById("sdpBox").value.trim();
+      if (!raw || !pc) return showToast("Önce yanıt yapıştır");
+      await pc.setRemoteDescription(JSON.parse(raw));
+      showToast("Yanıt bağlandı");
+    };
+    document.getElementById("copySdpBtn").onclick = () => {
+      const txt = document.getElementById("sdpBox").value;
+      if (!txt) return;
+      navigator.clipboard?.writeText(txt).then(() => showToast("Kopyalandı"));
+    };
+
+    document.getElementById("searchBtn").onclick = () => {
+      document.getElementById("toolTitle").textContent = "Mesaj Arama";
+      const body = document.getElementById("toolBody");
+      body.innerHTML = `<input id="qInp" placeholder="Kelime ara..." /><div id="qRes"></div>`;
+      document.getElementById("toolModal").classList.add("open");
+      const qInp = document.getElementById("qInp");
+      const runQ = () => {
+        const q = qInp.value.trim().toLowerCase();
+        const hits = [];
+        Object.entries(state.messages).forEach(([chId, arr]) => {
+          arr.forEach(m => {
+            if (!q || (m.text || "").toLowerCase().includes(q) || (m.author || "").toLowerCase().includes(q)) {
+              hits.push({ chId, m });
+            }
+          });
+        });
+        document.getElementById("qRes").innerHTML = hits.slice(0, 25).map(h =>
+          `<div class="msg"><strong>${escapeHtml(h.m.author)}</strong><div style="font-size:12px">${escapeHtml((h.m.text || "").slice(0, 120))}</div></div>`
+        ).join("") || "<div style='color:var(--muted)'>Sonuç yok</div>";
+      };
+      qInp.oninput = runQ;
+      runQ();
+    };
+
+    document.getElementById("exportBtn").onclick = () => {
+      document.getElementById("toolTitle").textContent = "JSON Yedek / Geri Yükleme";
+      const body = document.getElementById("toolBody");
+      body.innerHTML = `
+        <textarea id="bkArea" rows="10">${escapeHtml(JSON.stringify(state, null, 2))}</textarea>
+        <div style="display:flex;gap:8px">
+          <button class="btn primary" id="impBtn">Geri Yükle</button>
+          <button class="btn" id="dlBtn">Dosya İndir</button>
+        </div>
+      `;
+      document.getElementById("toolModal").classList.add("open");
+      document.getElementById("impBtn").onclick = () => {
+        try {
+          state = { ...defaultState(), ...JSON.parse(document.getElementById("bkArea").value) };
+          saveState(true);
+          render();
+          showToast("Yedek yüklendi");
+        } catch {
+          showToast("Geçersiz JSON");
+        }
+      };
+      document.getElementById("dlBtn").onclick = () => {
+        const blob = new Blob([JSON.stringify(state, null, 2)], { type: "application/json" });
+        const a = document.createElement("a");
+        a.href = URL.createObjectURL(blob);
+        a.download = "blah-chat-backup.json";
+        a.click();
+      };
+    };
+
+    document.getElementById("resetAppBtn").onclick = () => {
+      try { localStorage.removeItem(STORAGE_KEY); } catch {}
+      location.reload();
+    };
+
+    render();
+  </script>
+</body>
+</html>
+index.html görüntüleniyor.
