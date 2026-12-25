@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BLAH CHAT v0.6 — NTC Edition</title>
+  <title>BLAH CHAT v0.7 — NTC Edition</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -76,7 +76,7 @@
           <div>
             <div class="flex items-center gap-2">
               <h1 class="text-2xl font-black tracking-tight uppercase">BLAH CHAT</h1>
-              <span class="text-[10px] font-extrabold bg-[#ceff00] text-black px-1.5 py-0.5 uppercase tracking-wider">v0.6</span>
+              <span class="text-[10px] font-extrabold bg-[#ceff00] text-black px-1.5 py-0.5 uppercase tracking-wider">v0.7</span>
             </div>
             <p class="text-xs text-[#8e8e93] uppercase tracking-widest mt-0.5">30 Kişilik P2P Ses, Yayını İzle & Sohbet</p>
           </div>
@@ -136,7 +136,7 @@
 
     <!-- EN SOL ŞERİT -->
     <div class="w-[68px] bg-black flex flex-col items-center py-4 gap-3 shrink-0 border-r border-[#262626]">
-      <div class="w-11 h-11 bg-white text-black font-black flex items-center justify-center text-[11px] tracking-tighter cursor-pointer" title="BLAH CHAT v0.6">
+      <div class="w-11 h-11 bg-white text-black font-black flex items-center justify-center text-[11px] tracking-tighter cursor-pointer" title="BLAH CHAT v0.7">
         BLAH
       </div>
       <div class="w-6 h-[1px] bg-[#262626]"></div>
@@ -179,7 +179,7 @@
         <div class="truncate">
           <div class="flex items-center gap-1.5">
             <span class="text-white font-black text-xs uppercase tracking-wider">BLAH CHAT</span>
-            <span class="text-[9px] font-black bg-white text-black px-1">v0.6</span>
+            <span class="text-[9px] font-black bg-white text-black px-1">v0.7</span>
           </div>
           <div id="room-badge" class="text-[11px] font-mono text-[#8e8e93] cursor-pointer hover:text-white mt-0.5" title="Kopyalamak için tıkla">BLAH-0000</div>
         </div>
@@ -305,7 +305,7 @@
       <div class="h-14 px-5 border-b border-[#262626] flex items-center justify-between shrink-0">
         <div class="flex items-center gap-3">
           <span id="current-channel-title" class="text-white font-black text-sm uppercase tracking-wider"># genel-sohbet</span>
-          <span class="hidden sm:inline text-[11px] text-[#8e8e93] border-l border-[#262626] pl-3 uppercase tracking-wider">v0.6 • P2P 30 Üye</span>
+          <span class="hidden sm:inline text-[11px] text-[#8e8e93] border-l border-[#262626] pl-3 uppercase tracking-wider">v0.7 • P2P 30 Üye</span>
         </div>
         <button id="copy-invite-top" class="bg-white hover:bg-[#ceff00] text-black text-xs font-black uppercase tracking-wider px-3.5 py-2 transition flex items-center gap-2">
           <span>Davet Et</span>
@@ -325,7 +325,7 @@
           <div class="flex items-center gap-2">
             <div id="screen-volume-wrap" class="flex items-center gap-1.5 bg-[#121212] border border-[#262626] px-2 py-1">
               <button id="screen-mute-btn" type="button" class="text-[10px] font-black uppercase text-[#ceff00]">SES</button>
-              <input id="screen-volume-slider" type="range" min="0" max="150" value="100" class="volt-slider w-20" />
+              <input id="screen-volume-slider" type="range" min="0" max="100" value="100" class="volt-slider w-20" />
               <span id="screen-volume-label" class="text-[10px] font-mono text-white w-9 text-right">100%</span>
             </div>
             <button id="refresh-stream-btn" class="px-2.5 py-1 bg-[#161616] hover:bg-white text-white hover:text-black border border-[#262626] text-[10px] font-black uppercase">Yenile</button>
@@ -334,7 +334,7 @@
             <button id="toggle-fullscreen-btn" class="px-2.5 py-1 bg-[#161616] hover:bg-white text-white hover:text-black border border-[#262626] text-[10px] font-black uppercase">Tam Ekran</button>
           </div>
         </div>
-        <video id="screen-video" autoplay playsinline class="w-full max-h-[340px] bg-black border border-[#262626] object-contain cursor-pointer" title="Tam ekran için çift tıkla"></video>
+        <video id="screen-video" autoplay playsinline muted class="w-full max-h-[340px] bg-black border border-[#262626] object-contain cursor-pointer" title="Tam ekran için çift tıkla"></video>
       </div>
 
       <div id="messages-container" class="flex-1 overflow-y-auto px-5 py-5 space-y-4 selectable"></div>
@@ -397,7 +397,7 @@
   <div id="remote-audios" class="hidden"></div>
 
   <script>
-    const STORAGE_KEY = 'blah_chat_v06_prefs';
+    const STORAGE_KEY = 'blah_chat_v07_prefs';
     const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
     const ICE_SERVERS = {
       iceServers: [
@@ -413,7 +413,7 @@
     let activeTextChannel = 'genel', activeVoiceChannel = null;
     let isMuted = false, isDeafened = false, isSpeaking = false, pushToTalk = !!prefs.ptt, soundEnabled = prefs.sound !== false;
     let selectedMicId = prefs.micId || '', selectedOutputId = prefs.outputId || '';
-    let screenVolume = typeof prefs.screenVolume === 'number' ? prefs.screenVolume : 100;
+    let screenVolume = typeof prefs.screenVolume === 'number' ? Math.max(0, Math.min(100, prefs.screenVolume)) : 100;
     const userVolumes = prefs.userVolumes || {};
 
     let sessionStart = null, mqttClient = null, heartbeatTimer = null, watchRetryTimer = null;
@@ -429,8 +429,7 @@
     const streamPeers = {};
     const streamMakingOffer = {};
     const streamIceQueue = {};
-    const userBoostNodes = {};
-    let screenGainNode = null, screenAudioCtx = null, screenAudioStreamId = null;
+    let screenAudioStreamId = null;
 
     const lobbyScreen = document.getElementById('lobby-screen');
     const appScreen = document.getElementById('app-screen');
@@ -443,11 +442,8 @@
 
     function unlockRemoteAudios() {
       document.querySelectorAll('#remote-audios audio').forEach(el => {
-        if (el.srcObject) el.play().catch(() => {});
+        if (el.srcObject && !el.muted) el.play().catch(() => {});
       });
-      if (screenAudioCtx && screenAudioCtx.state === 'suspended') {
-        screenAudioCtx.resume().catch(() => {});
-      }
       if (watchingStreamOwnerId && watchingStreamOwnerId !== myId && screenVideo.srcObject) {
         screenVideo.play().catch(() => {});
       }
@@ -563,7 +559,7 @@
       mqttClient.on('connect', () => {
         connectedOnce = true; clearTimeout(fallbackTimer); sessionStart = Date.now();
         setConnectionStatus(true);
-        const topicBase = `blahchat/v6/${roomCode}`;
+        const topicBase = `blahchat/v7/${roomCode}`;
         mqttClient.subscribe(`${topicBase}/signal`);
         mqttClient.subscribe(`${topicBase}/chat`);
 
@@ -630,7 +626,7 @@
 
     function publishSignal(payload) {
       if (!mqttClient || !mqttClient.connected) return;
-      mqttClient.publish(`blahchat/v6/${roomCode}/signal`, JSON.stringify({ senderId: myId, ...payload }));
+      mqttClient.publish(`blahchat/v7/${roomCode}/signal`, JSON.stringify({ senderId: myId, ...payload }));
     }
 
     async function flushIceQueue(pc, queue) {
@@ -680,7 +676,11 @@
         delete activeStreams[data.senderId];
         if (watchingStreamOwnerId === data.senderId) leaveWatchStream();
         renderMembers();
-      } else if (data.type === 'stream_watch' && data.targetId === myId && screenStream) {
+      } else if (data.type === 'stream_watch' && data.targetId === myId) {
+        if (!screenStream) {
+          publishSignal({ type: 'stream_stop' });
+          return;
+        }
         const st = activeStreams[myId];
         if (st && !st.viewers.includes(data.senderId)) st.viewers.push(data.senderId);
         publishSignal({ type: 'stream_announce', stream: st });
@@ -830,10 +830,11 @@
       if (!screenStream) return;
       clearTimeout(watchRetryTimer);
       watchingStreamOwnerId = myId;
+      resetScreenAudio();
       screenStage.classList.remove('hidden');
       document.getElementById('screen-badge').textContent = 'ÖNİZLEME';
       document.getElementById('screen-owner-label').textContent = `${myName} (Sen)`;
-      document.getElementById('screen-status-label').textContent = screenStream.getAudioTracks().length ? 'SES AKTİF' : 'SES YOK';
+      document.getElementById('screen-status-label').textContent = screenStream.getAudioTracks().length ? 'SES AKTİF' : 'SES YOK (PAYLAŞILMADI)';
       document.getElementById('stop-share-btn').classList.remove('hidden');
       document.getElementById('leave-watch-btn').classList.add('hidden');
       document.getElementById('screen-volume-wrap').classList.add('hidden');
@@ -872,6 +873,7 @@
 
       clearTimeout(watchRetryTimer);
       watchingStreamOwnerId = ownerId;
+      resetScreenAudio();
       screenStage.classList.remove('hidden');
       document.getElementById('screen-badge').textContent = 'CANLI';
       document.getElementById('screen-owner-label').textContent = st.ownerName;
@@ -900,7 +902,16 @@
     function refreshCurrentStage() {
       if (!watchingStreamOwnerId) return;
       if (watchingStreamOwnerId === myId) { openOwnPreview(); return; }
-      watchStream(watchingStreamOwnerId);
+      const directOut = document.getElementById('screen-audio-direct');
+      if (directOut && directOut.srcObject && watchingStreamOwnerId !== myId) {
+        applyScreenVolumeUi();
+        directOut.play().catch(() => {});
+      }
+      if (screenVideo.srcObject) {
+        screenVideo.play().catch(() => {});
+      } else {
+        watchStream(watchingStreamOwnerId);
+      }
     }
 
     function leaveWatchStream() {
@@ -926,8 +937,7 @@
       updateFullscreenButtonLabel();
       watchingStreamOwnerId = null;
       screenVideo.srcObject = null;
-      screenAudioStreamId = null;
-      resetScreenAudioMixer();
+      resetScreenAudio();
       screenStage.classList.add('hidden');
     }
 
@@ -936,7 +946,7 @@
       document.getElementById('screen-viewer-count').textContent = `${cnt} izleyici`;
     }
 
-    // --- SES MİKSERİ (DOĞRUDAN <audio> + OPSİYONEL BOOST) ---
+    // --- YAYIN SESİ (DOĞRUDAN <audio>, LOOPBACK YOK) ---
     const screenVolSlider = document.getElementById('screen-volume-slider');
     const screenMuteBtn = document.getElementById('screen-mute-btn');
 
@@ -944,76 +954,51 @@
       screenVolSlider.value = screenVolume;
       const effectiveMuted = isDeafened || screenVolume === 0 || watchingStreamOwnerId === myId;
       screenVideo.muted = true;
-      if (screenGainNode) screenGainNode.gain.value = effectiveMuted ? 0 : (screenVolume / 100);
       const directOut = document.getElementById('screen-audio-direct');
       if (directOut) {
         directOut.muted = effectiveMuted;
         directOut.volume = Math.min(1, screenVolume / 100);
+        if (!effectiveMuted) directOut.play().catch(() => {});
       }
       document.getElementById('screen-volume-label').textContent = `${screenVolume}%`;
       screenMuteBtn.textContent = (isDeafened || screenVolume === 0) ? 'KAPALI' : 'SES';
       screenMuteBtn.className = `text-[10px] font-black uppercase ${(isDeafened || screenVolume === 0) ? 'text-[#8e8e93]' : 'text-[#ceff00]'}`;
     }
 
-    function resetScreenAudioMixer() {
-      screenAudioCtx?.close?.().catch(() => {});
-      screenAudioCtx = null;
-      screenGainNode = null;
-      document.getElementById('screen-audio-out')?.remove();
+    function resetScreenAudio() {
+      screenAudioStreamId = null;
       document.getElementById('screen-audio-direct')?.remove();
     }
 
-    function attachScreenAudioMixer(stream) {
-      if (!stream?.getAudioTracks().length) return;
-      if (screenAudioStreamId === stream.id && (screenAudioCtx || document.getElementById('screen-audio-direct'))) {
+    function attachScreenAudio(ownerId, stream) {
+      if (!ownerId || ownerId === myId) return;
+      const lbl = document.getElementById('screen-status-label');
+      if (!stream?.getAudioTracks().length) {
+        if (lbl && watchingStreamOwnerId === ownerId) lbl.textContent = 'SES YOK (PAYLAŞILMADI)';
+        return;
+      }
+      if (screenAudioStreamId === stream.id && document.getElementById('screen-audio-direct')) {
         applyScreenVolumeUi();
         return;
       }
-      resetScreenAudioMixer();
+      resetScreenAudio();
       screenAudioStreamId = stream.id;
-      document.getElementById('screen-status-label').textContent = 'SES AKTİF';
-      try {
-        screenAudioCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const src = screenAudioCtx.createMediaStreamSource(stream);
-        screenGainNode = screenAudioCtx.createGain();
-        const dest = screenAudioCtx.createMediaStreamDestination();
-        src.connect(screenGainNode);
-        screenGainNode.connect(dest);
-        const outEl = document.createElement('audio');
-        outEl.id = 'screen-audio-out';
-        outEl.autoplay = true;
-        outEl.playsInline = true;
-        outEl.srcObject = dest.stream;
-        document.getElementById('remote-audios').appendChild(outEl);
-        applySinkId(outEl);
-        applyScreenVolumeUi();
-        outEl.play().catch(() => attachDirectScreenAudio(stream));
-        if (screenAudioCtx.state === 'suspended') screenAudioCtx.resume().catch(() => {});
-      } catch (e) {
-        attachDirectScreenAudio(stream);
-      }
-    }
-
-    function attachDirectScreenAudio(stream) {
-      let directEl = document.getElementById('screen-audio-direct');
-      if (!directEl) {
-        directEl = document.createElement('audio');
-        directEl.id = 'screen-audio-direct';
-        directEl.autoplay = true;
-        directEl.playsInline = true;
-        document.getElementById('remote-audios').appendChild(directEl);
-      }
-      directEl.srcObject = stream;
+      const directEl = document.createElement('audio');
+      directEl.id = 'screen-audio-direct';
+      directEl.autoplay = true;
+      directEl.playsInline = true;
+      directEl.srcObject = new MediaStream(stream.getAudioTracks());
+      document.getElementById('remote-audios').appendChild(directEl);
       applySinkId(directEl);
       applyScreenVolumeUi();
-      directEl.play().catch(() => {});
+      if (lbl && watchingStreamOwnerId === ownerId) lbl.textContent = 'SES AKTİF';
     }
 
     screenVolSlider.addEventListener('input', (e) => { screenVolume = Number(e.target.value); applyScreenVolumeUi(); savePrefs(); });
     screenMuteBtn.addEventListener('click', () => { screenVolume = screenVolume > 0 ? 0 : 100; applyScreenVolumeUi(); savePrefs(); });
 
     window.setUserVolume = function(userId, val) {
-      const num = Math.max(0, Math.min(200, Number(val)));
+      const num = Math.max(0, Math.min(100, Number(val)));
       userVolumes[userId] = num;
       applyAudioVolumeForUser(userId);
       const lbl = document.getElementById(`vol-lbl-${userId}`);
@@ -1027,6 +1012,7 @@
     };
 
     function attachUserAudio(userId, stream) {
+      if (!userId || userId === myId) return;
       let audioEl = document.getElementById(`audio_${userId}`);
       if (!audioEl) {
         audioEl = document.createElement('audio');
@@ -1038,34 +1024,16 @@
       audioEl.srcObject = stream;
       applySinkId(audioEl);
       applyAudioVolumeForUser(userId);
-      audioEl.play().catch(() => {});
     }
 
     function applyAudioVolumeForUser(userId) {
+      if (!userId || userId === myId) return;
       const audioEl = document.getElementById(`audio_${userId}`);
       if (!audioEl) return;
       const vol = typeof userVolumes[userId] === 'number' ? userVolumes[userId] : 100;
       audioEl.muted = isDeafened || vol === 0;
       audioEl.volume = Math.min(1, vol / 100);
-
-      if (vol > 100 && !isDeafened && audioEl.srcObject) {
-        if (!userBoostNodes[userId]) {
-          try {
-            const ctx = new (window.AudioContext || window.webkitAudioContext)();
-            const src = ctx.createMediaStreamSource(audioEl.srcObject);
-            const gain = ctx.createGain();
-            src.connect(gain);
-            gain.connect(ctx.destination);
-            userBoostNodes[userId] = { ctx, gain };
-          } catch (e) {}
-        }
-        if (userBoostNodes[userId]) {
-          audioEl.muted = true;
-          userBoostNodes[userId].gain.gain.value = vol / 100;
-        }
-      } else if (userBoostNodes[userId]) {
-        userBoostNodes[userId].gain.gain.value = 0;
-      }
+      if (!audioEl.muted) audioEl.play().catch(() => {});
     }
 
     async function applySinkId(el) {
@@ -1124,11 +1092,10 @@
 
     function closeVoicePeer(peerId) {
       voicePeers[peerId]?.close(); delete voicePeers[peerId]; delete voiceMakingOffer[peerId]; delete voiceIceQueue[peerId];
-      userBoostNodes[peerId]?.ctx?.close?.().catch(() => {}); delete userBoostNodes[peerId];
       document.getElementById(`audio_${peerId}`)?.remove();
     }
 
-    // --- WEBRTC EKRAN YAYINI ---
+    // --- WEBRTC EKRAN YAYINI (MİKROFON EKLENMEZ) ---
     function createStreamPeer(targetId) {
       if (streamPeers[targetId]) return streamPeers[targetId];
       const pc = new RTCPeerConnection(ICE_SERVERS);
@@ -1146,16 +1113,22 @@
           screenVideo.srcObject = stream;
           screenVideo.muted = true;
           screenStage.classList.remove('hidden');
-          document.getElementById('screen-status-label').textContent = 'GÖRÜNTÜ AKTİF';
+          document.getElementById('screen-status-label').textContent = stream.getAudioTracks().length ? 'SES AKTİF' : 'SES YOK (PAYLAŞILMADI)';
           screenVideo.play().catch(() => {});
         } else if (e.track.kind === 'audio') {
-          attachScreenAudioMixer(stream);
+          attachScreenAudio(targetId, stream);
+        }
+      };
+      pc.oniceconnectionstatechange = () => {
+        if (watchingStreamOwnerId === targetId) {
+          document.getElementById('screen-status-label').textContent = pc.iceConnectionState.toUpperCase();
+        }
+        if (['failed', 'disconnected'].includes(pc.iceConnectionState)) {
+          closeStreamPeer(targetId);
+          if (watchingStreamOwnerId === targetId) publishSignal({ type: 'stream_watch', targetId });
         }
       };
       pc.onconnectionstatechange = () => {
-        if (watchingStreamOwnerId === targetId) {
-          document.getElementById('screen-status-label').textContent = pc.connectionState.toUpperCase();
-        }
         if (['failed', 'closed'].includes(pc.connectionState)) {
           closeStreamPeer(targetId);
           if (watchingStreamOwnerId === targetId) publishSignal({ type: 'stream_watch', targetId });
@@ -1179,6 +1152,9 @@
     }
 
     async function handleStreamOffer(senderId, sdp) {
+      if (sdp.type === 'offer' && streamPeers[senderId] && streamPeers[senderId].signalingState === 'closed') {
+        closeStreamPeer(senderId);
+      }
       const pc = createStreamPeer(senderId);
       const polite = myId > senderId;
       const offerCollision = sdp.type === 'offer' && (streamMakingOffer[senderId] || pc.signalingState !== 'stable');
@@ -1216,7 +1192,7 @@
       channelMessages[activeTextChannel].push(msgObj);
       if (channelMessages[activeTextChannel].length > 100) channelMessages[activeTextChannel].shift();
       renderChatMessages();
-      if (mqttClient?.connected) mqttClient.publish(`blahchat/v6/${roomCode}/chat`, JSON.stringify(msgObj));
+      if (mqttClient?.connected) mqttClient.publish(`blahchat/v7/${roomCode}/chat`, JSON.stringify(msgObj));
       input.value = '';
     });
 
@@ -1248,7 +1224,7 @@
         <div class="bg-[#0d0d0d] border border-[#262626] p-4">
           <div class="flex items-center justify-between mb-1">
             <span class="text-white font-black text-xs uppercase tracking-widest">#${activeTextChannel} AKIŞI</span>
-            <span class="text-[10px] font-mono text-[#ceff00]">BLAH CHAT v0.6</span>
+            <span class="text-[10px] font-mono text-[#ceff00]">BLAH CHAT v0.7</span>
           </div>
           <p class="text-xs text-[#8e8e93]">Oturum Kodu: <b class="text-white font-mono">${roomCode}</b></p>
         </div>
@@ -1458,8 +1434,6 @@
         const el = document.getElementById(`audio_${id}`);
         if (el) await applySinkId(el);
       }
-      const scrOut = document.getElementById('screen-audio-out');
-      if (scrOut) await applySinkId(scrOut);
       const scrDir = document.getElementById('screen-audio-direct');
       if (scrDir) await applySinkId(scrDir);
 
@@ -1512,7 +1486,7 @@
               <button type="button" onclick="toggleUserMuteLocal('${m.id}')" class="text-[9px] font-black uppercase px-1.5 py-0.5 ${vol === 0 ? 'bg-[#ceff00] text-black' : 'bg-black text-white border border-[#262626]'}">
                 ${vol === 0 ? 'MUTE' : 'SES'}
               </button>
-              <input type="range" min="0" max="200" value="${vol}" oninput="setUserVolume('${m.id}', this.value)" class="volt-slider flex-1 h-1.5" />
+              <input type="range" min="0" max="100" value="${vol}" oninput="setUserVolume('${m.id}', this.value)" class="volt-slider flex-1 h-1.5" />
               <span id="vol-lbl-${m.id}" class="text-[9px] font-mono text-[#8e8e93] w-9 text-right">${vol}%</span>
             </div>
           ` : ''}
