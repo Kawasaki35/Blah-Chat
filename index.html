@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BLAH CHAT v0.9 — NTC Edition</title>
+  <title>BLAH CHAT v0.10 — NTC Edition</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -76,7 +76,7 @@
           <div>
             <div class="flex items-center gap-2">
               <h1 class="text-2xl font-black tracking-tight uppercase">BLAH CHAT</h1>
-              <span class="text-[10px] font-extrabold bg-[#ceff00] text-black px-1.5 py-0.5 uppercase tracking-wider">v0.9</span>
+              <span class="text-[10px] font-extrabold bg-[#ceff00] text-black px-1.5 py-0.5 uppercase tracking-wider">v0.10</span>
             </div>
             <p class="text-xs text-[#8e8e93] uppercase tracking-widest mt-0.5">30 Kişilik P2P Ses, Yayını İzle & Sohbet</p>
           </div>
@@ -136,7 +136,7 @@
 
     <!-- EN SOL ŞERİT -->
     <div class="w-[68px] bg-black flex flex-col items-center py-4 gap-3 shrink-0 border-r border-[#262626]">
-      <div class="w-11 h-11 bg-white text-black font-black flex items-center justify-center text-[11px] tracking-tighter cursor-pointer" title="BLAH CHAT v0.9">
+      <div class="w-11 h-11 bg-white text-black font-black flex items-center justify-center text-[11px] tracking-tighter cursor-pointer" title="BLAH CHAT v0.10">
         BLAH
       </div>
       <div class="w-6 h-[1px] bg-[#262626]"></div>
@@ -179,7 +179,7 @@
         <div class="truncate">
           <div class="flex items-center gap-1.5">
             <span class="text-white font-black text-xs uppercase tracking-wider">BLAH CHAT</span>
-            <span class="text-[9px] font-black bg-white text-black px-1">v0.9</span>
+            <span class="text-[9px] font-black bg-white text-black px-1">v0.10</span>
           </div>
           <div id="room-badge" class="text-[11px] font-mono text-[#8e8e93] cursor-pointer hover:text-white mt-0.5" title="Kopyalamak için tıkla">BLAH-0000</div>
         </div>
@@ -305,7 +305,7 @@
       <div class="h-14 px-5 border-b border-[#262626] flex items-center justify-between shrink-0">
         <div class="flex items-center gap-3">
           <span id="current-channel-title" class="text-white font-black text-sm uppercase tracking-wider"># genel-sohbet</span>
-          <span class="hidden sm:inline text-[11px] text-[#8e8e93] border-l border-[#262626] pl-3 uppercase tracking-wider">v0.9 • P2P 30 Üye</span>
+          <span class="hidden sm:inline text-[11px] text-[#8e8e93] border-l border-[#262626] pl-3 uppercase tracking-wider">v0.10 • P2P 30 Üye</span>
         </div>
         <button id="copy-invite-top" class="bg-white hover:bg-[#ceff00] text-black text-xs font-black uppercase tracking-wider px-3.5 py-2 transition flex items-center gap-2">
           <span>Davet Et</span>
@@ -397,7 +397,7 @@
   <div id="remote-audios" style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;"></div>
 
   <script>
-    const STORAGE_KEY = 'blah_chat_v09_prefs';
+    const STORAGE_KEY = 'blah_chat_v010_prefs';
     const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
     const ICE_SERVERS = {
       iceServers: [
@@ -429,7 +429,8 @@
     const streamPeers = {};
     const streamMakingOffer = {};
     const streamIceQueue = {};
-    let screenAudioStreamId = null;
+
+    function streamKey(role, peerId) { return `${role}_${peerId}`; }
 
     const lobbyScreen = document.getElementById('lobby-screen');
     const appScreen = document.getElementById('app-screen');
@@ -565,7 +566,7 @@
       mqttClient.on('connect', () => {
         connectedOnce = true; clearTimeout(fallbackTimer); sessionStart = Date.now();
         setConnectionStatus(true);
-        const topicBase = `blahchat/v9/${roomCode}`;
+        const topicBase = `blahchat/v10/${roomCode}`;
         mqttClient.subscribe(`${topicBase}/signal`);
         mqttClient.subscribe(`${topicBase}/chat`);
 
@@ -607,7 +608,10 @@
           let changed = false;
           for (const id of Object.keys(members)) {
             if (id !== myId && now - members[id].lastSeen > 12000) {
-              delete members[id]; closeVoicePeer(id); closeStreamPeer(id);
+              delete members[id];
+              closeVoicePeer(id);
+              closeStreamPeer('sender', id);
+              closeStreamPeer('viewer', id);
               delete activeStreams[id];
               if (watchingStreamOwnerId === id) leaveWatchStream();
               changed = true;
@@ -632,7 +636,7 @@
 
     function publishSignal(payload) {
       if (!mqttClient || !mqttClient.connected) return;
-      mqttClient.publish(`blahchat/v9/${roomCode}/signal`, JSON.stringify({ senderId: myId, ...payload }));
+      mqttClient.publish(`blahchat/v10/${roomCode}/signal`, JSON.stringify({ senderId: myId, ...payload }));
     }
 
     async function flushIceQueue(pc, queue) {
@@ -680,6 +684,7 @@
         if (watchingStreamOwnerId === data.stream.ownerId) updateViewerCountUi();
       } else if (data.type === 'stream_stop') {
         delete activeStreams[data.senderId];
+        closeStreamPeer('viewer', data.senderId);
         if (watchingStreamOwnerId === data.senderId) leaveWatchStream();
         renderMembers();
       } else if (data.type === 'stream_watch' && data.targetId === myId) {
@@ -692,7 +697,7 @@
         publishSignal({ type: 'stream_announce', stream: st });
         await initiateStreamCall(data.senderId, true, data.watchSeq || 0);
       } else if (data.type === 'stream_leave' && data.targetId === myId) {
-        closeStreamPeer(data.senderId);
+        closeStreamPeer('sender', data.senderId);
         const st = activeStreams[myId];
         if (st) {
           st.viewers = st.viewers.filter(id => id !== data.senderId);
@@ -712,7 +717,10 @@
         }
       } else if (data.type === 'leave') {
         const leftName = members[data.senderId]?.name;
-        delete members[data.senderId]; closeVoicePeer(data.senderId); closeStreamPeer(data.senderId);
+        delete members[data.senderId];
+        closeVoicePeer(data.senderId);
+        closeStreamPeer('sender', data.senderId);
+        closeStreamPeer('viewer', data.senderId);
         delete activeStreams[data.senderId];
         if (watchingStreamOwnerId === data.senderId) leaveWatchStream();
         renderMembers();
@@ -736,18 +744,21 @@
       } else if (data.type === 'stream_offer' && data.targetId === myId) {
         await handleStreamOffer(data.senderId, data.sdp, data.watchSeq || 0);
       } else if (data.type === 'stream_answer' && data.targetId === myId) {
-        const pc = streamPeers[data.senderId];
+        const key = streamKey('sender', data.senderId);
+        const pc = streamPeers[key];
         if (pc) {
           await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
-          await flushIceQueue(pc, streamIceQueue[data.senderId]);
+          await flushIceQueue(pc, streamIceQueue[key]);
         }
       } else if (data.type === 'stream_ice' && data.targetId === myId) {
-        const pc = streamPeers[data.senderId];
+        const role = data.role === 'sender' ? 'viewer' : 'sender';
+        const key = streamKey(role, data.senderId);
+        const pc = streamPeers[key];
         if (pc && pc.remoteDescription) {
           try { await pc.addIceCandidate(new RTCIceCandidate(data.candidate)); } catch (e) {}
         } else {
-          streamIceQueue[data.senderId] = streamIceQueue[data.senderId] || [];
-          streamIceQueue[data.senderId].push(data.candidate);
+          streamIceQueue[key] = streamIceQueue[key] || [];
+          streamIceQueue[key].push(data.candidate);
         }
       }
     }
@@ -825,7 +836,6 @@
         publishSignal({ type: 'stream_announce', stream: activeStreams[myId] });
         renderMembers();
 
-        // Başkasını izliyorsak sahneyi kendi önizlememizle ezme
         if (!watchingStreamOwnerId) openOwnPreview();
         screenStream.getVideoTracks()[0].addEventListener('ended', stopScreenShare);
         showToast(hasAudio ? 'Yayın ve ekran sesi açıldı!' : 'Yayın açıldı (ekran sesi seçilmedi).', true);
@@ -858,8 +868,13 @@
         screenStream.getTracks().forEach(t => t.stop());
         screenStream = null;
       }
-      Object.keys(streamPeers).forEach(id => {
-        if (streamPeers[id]?._role === 'sender') closeStreamPeer(id);
+      Object.keys(streamPeers).forEach(k => {
+        if (k.startsWith('sender_')) {
+          streamPeers[k]?.close();
+          delete streamPeers[k];
+          delete streamMakingOffer[k];
+          delete streamIceQueue[k];
+        }
       });
       delete activeStreams[myId];
       if (members[myId]) members[myId].sharingScreen = false;
@@ -876,10 +891,8 @@
 
       if (watchingStreamOwnerId && watchingStreamOwnerId !== myId && watchingStreamOwnerId !== ownerId) {
         publishSignal({ type: 'stream_leave', targetId: watchingStreamOwnerId });
+        closeStreamPeer('viewer', watchingStreamOwnerId);
       }
-      Object.keys(streamPeers).forEach(id => {
-        if (id !== ownerId) closeStreamPeer(id);
-      });
 
       clearTimeout(watchRetryTimer);
       watchSeq += 1;
@@ -897,13 +910,13 @@
 
       screenVideo.srcObject = null;
       screenVideo.muted = true;
-      closeStreamPeer(ownerId);
+      closeStreamPeer('viewer', ownerId);
       publishSignal({ type: 'stream_watch', targetId: ownerId, watchSeq: seq });
 
       watchRetryTimer = setTimeout(() => {
         if (watchingStreamOwnerId === ownerId && watchSeq === seq && !screenVideo.srcObject) {
           document.getElementById('screen-status-label').textContent = 'TEKRAR İSTENİYOR...';
-          closeStreamPeer(ownerId);
+          closeStreamPeer('viewer', ownerId);
           publishSignal({ type: 'stream_watch', targetId: ownerId, watchSeq: seq });
         }
       }, 2500);
@@ -930,7 +943,7 @@
       clearTimeout(watchRetryTimer);
       if (watchingStreamOwnerId && watchingStreamOwnerId !== myId) {
         publishSignal({ type: 'stream_leave', targetId: watchingStreamOwnerId });
-        closeStreamPeer(watchingStreamOwnerId);
+        closeStreamPeer('viewer', watchingStreamOwnerId);
       }
       if (screenStream) {
         openOwnPreview();
@@ -958,7 +971,7 @@
       document.getElementById('screen-viewer-count').textContent = `${cnt} izleyici`;
     }
 
-    // --- YAYIN SESİ (DOĞRUDAN <audio>, LOOPBACK YOK) ---
+    // --- YAYIN SESİ ---
     const screenVolSlider = document.getElementById('screen-volume-slider');
     const screenMuteBtn = document.getElementById('screen-mute-btn');
 
@@ -978,7 +991,6 @@
     }
 
     function resetScreenAudio() {
-      screenAudioStreamId = null;
       document.getElementById('screen-audio-direct')?.remove();
     }
 
@@ -992,7 +1004,6 @@
       }
       audioTracks.forEach(t => { t.enabled = true; });
       resetScreenAudio();
-      screenAudioStreamId = stream.id;
 
       const directEl = document.createElement('audio');
       directEl.id = 'screen-audio-direct';
@@ -1119,15 +1130,16 @@
       document.getElementById(`audio_${peerId}`)?.remove();
     }
 
-    // --- WEBRTC EKRAN YAYINI (MİKROFON EKLENMEZ, SAHNE KİLİTLİ) ---
-    function createStreamPeer(targetId, role = 'viewer', seq = 0) {
-      if (streamPeers[targetId]) return streamPeers[targetId];
+    // --- WEBRTC EKRAN YAYINI (SENDER / VIEWER AYRI) ---
+    function createStreamPeer(role, targetId, seq = 0) {
+      const key = streamKey(role, targetId);
+      if (streamPeers[key]) return streamPeers[key];
       const pc = new RTCPeerConnection(ICE_SERVERS);
       pc._ownerId = targetId;
       pc._role = role;
       pc._watchSeq = seq;
-      streamPeers[targetId] = pc;
-      streamIceQueue[targetId] = streamIceQueue[targetId] || [];
+      streamPeers[key] = pc;
+      streamIceQueue[key] = streamIceQueue[key] || [];
 
       if (role === 'sender' && screenStream) {
         screenStream.getTracks().forEach(t => pc.addTrack(t, screenStream));
@@ -1137,7 +1149,7 @@
       }
 
       pc.onicecandidate = (e) => {
-        if (e.candidate) publishSignal({ type: 'stream_ice', targetId, candidate: e.candidate, watchSeq: pc._watchSeq });
+        if (e.candidate) publishSignal({ type: 'stream_ice', targetId, role, candidate: e.candidate, watchSeq: pc._watchSeq });
       };
 
       pc.ontrack = (e) => {
@@ -1160,7 +1172,7 @@
           document.getElementById('screen-status-label').textContent = pc.iceConnectionState.toUpperCase();
         }
         if (['failed', 'disconnected'].includes(pc.iceConnectionState)) {
-          closeStreamPeer(targetId);
+          closeStreamPeer(role, targetId);
           if (pc._role === 'viewer' && watchingStreamOwnerId === targetId) {
             publishSignal({ type: 'stream_watch', targetId, watchSeq: watchSeq });
           }
@@ -1170,33 +1182,35 @@
     }
 
     async function initiateStreamCall(targetId, forceRecreate = false, seq = 0) {
-      if (forceRecreate) closeStreamPeer(targetId);
-      const pc = createStreamPeer(targetId, 'sender', seq);
+      if (forceRecreate) closeStreamPeer('sender', targetId);
+      const key = streamKey('sender', targetId);
+      const pc = createStreamPeer('sender', targetId, seq);
       try {
-        streamMakingOffer[targetId] = true;
+        streamMakingOffer[key] = true;
         const offer = await pc.createOffer();
         if (pc.signalingState !== 'stable') return;
         await pc.setLocalDescription(offer);
         publishSignal({ type: 'stream_offer', targetId, sdp: pc.localDescription, watchSeq: seq });
       } finally {
-        streamMakingOffer[targetId] = false;
+        streamMakingOffer[key] = false;
       }
     }
 
     async function handleStreamOffer(senderId, sdp, seq = 0) {
       if (watchingStreamOwnerId !== senderId) return;
-      if (sdp.type === 'offer' && streamPeers[senderId] && streamPeers[senderId].signalingState === 'closed') {
-        closeStreamPeer(senderId);
+      const key = streamKey('viewer', senderId);
+      if (sdp.type === 'offer' && streamPeers[key] && streamPeers[key].signalingState === 'closed') {
+        closeStreamPeer('viewer', senderId);
       }
-      const pc = createStreamPeer(senderId, 'viewer', seq);
+      const pc = createStreamPeer('viewer', senderId, seq);
       const polite = myId > senderId;
-      const offerCollision = sdp.type === 'offer' && (streamMakingOffer[senderId] || pc.signalingState !== 'stable');
+      const offerCollision = sdp.type === 'offer' && (streamMakingOffer[key] || pc.signalingState !== 'stable');
       if (offerCollision) {
         if (!polite) return;
         await pc.setLocalDescription({ type: 'rollback' });
       }
       await pc.setRemoteDescription(new RTCSessionDescription(sdp));
-      await flushIceQueue(pc, streamIceQueue[senderId]);
+      await flushIceQueue(pc, streamIceQueue[key]);
       if (sdp.type === 'offer') {
         const answer = await pc.createAnswer();
         await pc.setLocalDescription(answer);
@@ -1204,11 +1218,12 @@
       }
     }
 
-    function closeStreamPeer(peerId) {
-      streamPeers[peerId]?.close();
-      delete streamPeers[peerId];
-      delete streamMakingOffer[peerId];
-      delete streamIceQueue[peerId];
+    function closeStreamPeer(role, peerId) {
+      const key = streamKey(role, peerId);
+      streamPeers[key]?.close();
+      delete streamPeers[key];
+      delete streamMakingOffer[key];
+      delete streamIceQueue[key];
     }
 
     // --- SOHBET & KANALLAR ---
@@ -1225,7 +1240,7 @@
       channelMessages[activeTextChannel].push(msgObj);
       if (channelMessages[activeTextChannel].length > 100) channelMessages[activeTextChannel].shift();
       renderChatMessages();
-      if (mqttClient?.connected) mqttClient.publish(`blahchat/v9/${roomCode}/chat`, JSON.stringify(msgObj));
+      if (mqttClient?.connected) mqttClient.publish(`blahchat/v10/${roomCode}/chat`, JSON.stringify(msgObj));
       input.value = '';
     });
 
@@ -1257,7 +1272,7 @@
         <div class="bg-[#0d0d0d] border border-[#262626] p-4">
           <div class="flex items-center justify-between mb-1">
             <span class="text-white font-black text-xs uppercase tracking-widest">#${activeTextChannel} AKIŞI</span>
-            <span class="text-[10px] font-mono text-[#ceff00]">BLAH CHAT v0.9</span>
+            <span class="text-[10px] font-mono text-[#ceff00]">BLAH CHAT v0.10</span>
           </div>
           <p class="text-xs text-[#8e8e93]">Oturum Kodu: <b class="text-white font-mono">${roomCode}</b></p>
         </div>
