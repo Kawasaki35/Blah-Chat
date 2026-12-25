@@ -1,2189 +1,1044 @@
 <!DOCTYPE html>
-<html lang="tr" class="dark">
+<html lang="tr">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-    <title>BLAH Chat — Arkadaş Grubu & P2P Sesli Sohbet</title>
-    <!-- Tailwind CSS -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- PeerJS (Sunucusuz Gerçek Zamanlı P2P & WebRTC Sesli Sohbet) -->
-    <script src="https://unpkg.com/peerjs@1.5.2/dist/peerjs.min.js"></script>
-    <!-- Google Fonts: Plus Jakarta Sans & Inter -->
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=Plus+Jakarta+Sans:wght@600;700;800&display=swap" rel="stylesheet">
-    <!-- Lucide Icons -->
-    <script src="https://unpkg.com/lucide@latest"></script>
-
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                        display: ['Plus Jakarta Sans', 'sans-serif'],
-                    },
-                    colors: {
-                        discord: {
-                            darkest: '#1e1f22',
-                            darker: '#2b2d31',
-                            base: '#313338',
-                            hover: '#35373c',
-                            active: '#404249',
-                            input: '#383a40',
-                            blurple: '#5865f2',
-                            blurpleHover: '#4752c4',
-                            green: '#23a55a',
-                            yellow: '#f0b232',
-                            red: '#f23f43',
-                            text: '#dbdee1',
-                            muted: '#949ba4',
-                            header: '#f2f3f5'
-                        }
-                    }
-                }
-            }
-        }
-    </script>
-
-    <style>
-        /* Özel Kaydırma Çubukları (Discord Tarzı) */
-        ::-webkit-scrollbar {
-            width: 8px;
-            height: 8px;
-        }
-        ::-webkit-scrollbar-track {
-            background: #2b2d31;
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb {
-            background: #1a1b1e;
-            border-radius: 4px;
-        }
-        ::-webkit-scrollbar-thumb:hover {
-            background: #111214;
-        }
-
-        /* Konuşma Animasyonu (Sesli Kanal Halkası) */
-        @keyframes pulse-ring {
-            0% { box-shadow: 0 0 0 0 rgba(35, 165, 90, 0.75); }
-            70% { box-shadow: 0 0 0 5px rgba(35, 165, 90, 0); }
-            100% { box-shadow: 0 0 0 0 rgba(35, 165, 90, 0); }
-        }
-        .speaking-ring {
-            outline: 2.5px solid #23a55a;
-            outline-offset: 1px;
-            animation: pulse-ring 1.2s infinite;
-        }
-
-        /* Mesaj Giriş Animasyonu */
-        @keyframes fadeSlideUp {
-            from { opacity: 0; transform: translateY(6px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-        .msg-enter {
-            animation: fadeSlideUp 0.18s ease-out forwards;
-        }
-
-        /* Mobil Çekmece Geçişleri */
-        .sidebar-transition {
-            transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-        }
-    </style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BLAH Chat v0.1 — NTC Edition</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <style>
+    :root {
+      --bg-black: #000000;
+      --bg-card: #0d0d0d;
+      --bg-elevated: #161616;
+      --border-subtle: #262626;
+      --text-main: #ffffff;
+      --text-muted: #8e8e93;
+      --accent-volt: #ceff00;
+    }
+    body {
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif;
+      background-color: var(--bg-black);
+      color: var(--text-main);
+      overflow: hidden;
+      user-select: none;
+      letter-spacing: -0.01em;
+    }
+    .selectable { user-select: text; }
+    ::-webkit-scrollbar { width: 5px; height: 5px; }
+    ::-webkit-scrollbar-track { background: #000000; }
+    ::-webkit-scrollbar-thumb { background: #2c2c2e; border-radius: 9999px; }
+    .speaking-ring {
+      box-shadow: 0 0 0 2.5px #ceff00, 0 0 14px rgba(206, 255, 0, 0.65);
+      transition: box-shadow 0.12s ease;
+    }
+    @keyframes pulse-dot {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.3; }
+    }
+    .animate-pulse-dot { animation: pulse-dot 1.6s infinite; }
+  </style>
 </head>
-<body class="bg-discord-darkest text-discord-text font-sans antialiased overflow-hidden select-none h-screen w-screen flex flex-col">
+<body class="h-screen w-screen flex flex-col bg-black text-white">
 
-    <!-- BİLDİRİM TOAST KUTUSU (alert yerine şık bildirim) -->
-    <div id="toast-container" class="fixed top-4 right-4 z-[100] flex flex-col gap-2 pointer-events-none"></div>
-
-    <!-- BAŞLANGIÇ LOBİSİ / ODA KURULUM MODALI -->
-    <div id="lobby-modal" class="fixed inset-0 z-50 bg-black/80 backdrop-blur-md flex items-center justify-center p-4 overflow-y-auto">
-        <div class="bg-discord-base border border-white/10 rounded-2xl max-w-lg w-full p-6 sm:p-8 shadow-2xl relative my-auto">
-            <!-- Üst Logo & Başlık -->
-            <div class="flex flex-col items-center text-center mb-6">
-                <div class="w-16 h-16 rounded-2xl bg-discord-blurple flex items-center justify-center shadow-lg shadow-discord-blurple/30 mb-3">
-                    <span class="font-display font-extrabold text-2xl text-white tracking-tight">BLAH</span>
-                </div>
-                <h1 class="font-display text-2xl sm:text-3xl font-extrabold text-white">BLAH Chat'e Hoş Geldin!</h1>
-                <p class="text-discord-muted text-sm mt-1.5 max-w-md">
-                    Sunucusuz P2P teknolojisiyle 30 kişiye kadar arkadaş grubunla anında yazılı ve sesli sohbet başlat.
-                </p>
+  <!-- GİRİŞ / LOBİ EKRANI (NTC MONOCHROME) -->
+  <div id="lobby-screen" class="fixed inset-0 z-50 bg-black flex items-center justify-center p-4">
+    <div class="bg-[#0d0d0d] w-full max-w-md rounded-none sm:rounded-2xl border border-[#262626] p-8 shadow-2xl">
+      <div class="flex items-center justify-between mb-6">
+        <div class="flex items-center gap-3.5">
+          <div class="w-12 h-12 bg-white text-black flex items-center justify-center font-black text-xl tracking-tighter">
+            BLAH
+          </div>
+          <div>
+            <div class="flex items-center gap-2">
+              <h1 class="text-2xl font-black tracking-tight uppercase">BLAH CLUB</h1>
+              <span class="text-[10px] font-extrabold bg-[#ceff00] text-black px-1.5 py-0.5 uppercase tracking-wider">v0.1</span>
             </div>
-
-            <!-- Kullanıcı Profili Ayarı (Hızlı Giriş) -->
-            <div class="bg-discord-darker p-4 rounded-xl mb-5 border border-white/5">
-                <label class="block text-xs font-bold uppercase tracking-wider text-discord-muted mb-2">Görünen Adın & Avatarın</label>
-                <div class="flex items-center gap-3">
-                    <!-- Avatar Seçici Buton -->
-                    <button id="lobby-avatar-btn" type="button" onclick="cycleLobbyAvatar()" title="Avatarı Değiştir"
-                        class="w-12 h-12 rounded-full bg-discord-blurple flex items-center justify-center text-2xl shrink-0 hover:scale-105 transition cursor-pointer shadow-md relative group">
-                        <span id="lobby-avatar-emoji">🦊</span>
-                        <span class="absolute -bottom-1 -right-1 bg-discord-darkest text-[10px] p-1 rounded-full border border-white/10">🔄</span>
-                    </button>
-                    <div class="flex-1">
-                        <input id="lobby-username" type="text" maxlength="20" placeholder="Takma adını yaz (örn: Mert)"
-                            class="w-full bg-discord-darkest text-white px-3.5 py-2.5 rounded-lg text-sm font-medium focus:outline-none focus:ring-2 focus:ring-discord-blurple border border-white/5" />
-                    </div>
-                </div>
-            </div>
-
-            <!-- Bağlantı Seçenekleri -->
-            <div class="space-y-3">
-                <!-- Seçenek 1: Yeni Oda Oluştur (Host) -->
-                <button onclick="startAsHost()" id="btn-host"
-                    class="w-full bg-discord-blurple hover:bg-discord-blurpleHover text-white font-semibold py-3.5 px-4 rounded-xl transition flex items-center justify-between group shadow-lg shadow-discord-blurple/20 cursor-pointer">
-                    <div class="flex items-center gap-3 text-left">
-                        <div class="p-2 bg-white/15 rounded-lg">
-                            <i data-lucide="crown" class="w-5 h-5 text-yellow-300"></i>
-                        </div>
-                        <div>
-                            <div class="text-sm sm:text-base font-bold">Yeni Oda Oluştur (Kurucu Ol)</div>
-                            <div class="text-xs text-white/80">Oda kodu üret ve 30 arkadaşını davet et</div>
-                        </div>
-                    </div>
-                    <i data-lucide="arrow-right" class="w-5 h-5 group-hover:translate-x-1 transition-transform"></i>
-                </button>
-
-                <!-- Seçenek 2: Mevcut Odaya Katıl (Peer) -->
-                <div class="bg-discord-darker p-3.5 rounded-xl border border-white/5">
-                    <div class="text-xs font-bold uppercase tracking-wider text-discord-muted mb-2">Arkadaşının Odasına Katıl</div>
-                    <div class="flex gap-2">
-                        <input id="lobby-room-code" type="text" placeholder="Oda Kodunu Yapıştır (örn: BLAH-8492)"
-                            class="flex-1 bg-discord-darkest text-white px-3.5 py-2.5 rounded-lg text-sm uppercase font-mono tracking-wider focus:outline-none focus:ring-2 focus:ring-discord-green border border-white/5" />
-                        <button onclick="joinExistingRoom()" id="btn-join"
-                            class="bg-discord-green hover:bg-emerald-600 text-white font-bold px-4 py-2.5 rounded-lg text-sm transition shrink-0 flex items-center gap-1.5 cursor-pointer">
-                            <span>Katıl</span>
-                            <i data-lucide="log-in" class="w-4 h-4"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Seçenek 3: Tek Başına / Demo Modu -->
-                <button onclick="startDemoMode()"
-                    class="w-full bg-discord-hover hover:bg-discord-active text-discord-text font-medium py-2.5 px-4 rounded-xl transition flex items-center justify-center gap-2 text-xs sm:text-sm border border-white/5 cursor-pointer">
-                    <i data-lucide="sparkles" class="w-4 h-4 text-discord-yellow"></i>
-                    <span>Tek Başına / Önizleme Modunda Aç (Canlı Bot Arkadaşlarla Test Et)</span>
-                </button>
-            </div>
-
-            <div id="lobby-status" class="mt-4 text-center text-xs text-discord-yellow hidden flex items-center justify-center gap-2">
-                <svg class="animate-spin h-4 w-4 text-discord-blurple" xmlns="http://www.w3.org/2000/svg" fill="none" viewBox="0 0 24 24">
-                    <circle class="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" stroke-width="4"></circle>
-                    <path class="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4z"></path>
-                </svg>
-                <span id="lobby-status-text">P2P ağına bağlanılıyor...</span>
-            </div>
+            <p class="text-xs text-[#8e8e93] uppercase tracking-widest mt-0.5">30 Kişilik P2P Ses & Ekip Ağı</p>
+          </div>
         </div>
-    </div>
+      </div>
 
-    <!-- KULLANICI AYARLARI MODALI -->
-    <div id="settings-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
-        <div class="bg-discord-base border border-white/10 rounded-2xl max-w-md w-full p-6 shadow-2xl">
-            <div class="flex items-center justify-between mb-5">
-                <h2 class="font-display text-xl font-bold text-white flex items-center gap-2">
-                    <i data-lucide="settings" class="w-5 h-5 text-discord-blurple"></i>
-                    Kullanıcı Profili & Ayarlar
-                </h2>
-                <button onclick="closeSettingsModal()" class="text-discord-muted hover:text-white p-1.5 rounded-lg hover:bg-discord-hover cursor-pointer">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
+      <div id="lobby-status" class="hidden mb-5 p-3 bg-[#161616] border border-[#262626] text-xs flex items-center gap-2.5 text-white">
+        <span class="w-2 h-2 rounded-full bg-[#ceff00] animate-pulse-dot"></span>
+        <span id="lobby-status-text" class="font-medium">Oda bağlantısı kuruluyor...</span>
+      </div>
 
-            <div class="space-y-4">
-                <!-- Avatar Emojisi Seçimi -->
-                <div>
-                    <label class="block text-xs font-bold uppercase text-discord-muted mb-2">Avatar Simgesi Seç</label>
-                    <div id="settings-emoji-grid" class="grid grid-cols-6 gap-2 bg-discord-darker p-3 rounded-xl">
-                        <!-- JS ile doldurulacak -->
-                    </div>
-                </div>
-
-                <!-- Avatar Arka Plan Rengi -->
-                <div>
-                    <label class="block text-xs font-bold uppercase text-discord-muted mb-2">Avatar Rengi</label>
-                    <div id="settings-color-grid" class="flex flex-wrap gap-2.5">
-                        <!-- JS ile doldurulacak -->
-                    </div>
-                </div>
-
-                <!-- Takma Ad -->
-                <div>
-                    <label class="block text-xs font-bold uppercase text-discord-muted mb-1.5">Kullanıcı Adı</label>
-                    <input id="settings-username" type="text" maxlength="20"
-                        class="w-full bg-discord-darkest text-white px-3.5 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-discord-blurple border border-white/5" />
-                </div>
-
-                <!-- Durum Seçimi -->
-                <div>
-                    <label class="block text-xs font-bold uppercase text-discord-muted mb-1.5">Çevrimiçi Durumu</label>
-                    <select id="settings-status" class="w-full bg-discord-darkest text-white px-3.5 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-discord-blurple border border-white/5">
-                        <option value="online">🟢 Çevrimiçi</option>
-                        <option value="idle">🌙 Boşta</option>
-                        <option value="dnd">⛔ Rahatsız Etmeyin</option>
-                    </select>
-                </div>
-
-                <!-- Özel Durum Mesajı -->
-                <div>
-                    <label class="block text-xs font-bold uppercase text-discord-muted mb-1.5">Özel Durum Mesajı</label>
-                    <input id="settings-custom-status" type="text" maxlength="40" placeholder="Örn: Valorant dereceli giriyoruz 🎮"
-                        class="w-full bg-discord-darkest text-white px-3.5 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-discord-blurple border border-white/5" />
-                </div>
-            </div>
-
-            <div class="mt-6 flex justify-end gap-2.5">
-                <button onclick="closeSettingsModal()" class="px-4 py-2 rounded-lg text-sm font-medium text-discord-muted hover:text-white hover:bg-discord-hover cursor-pointer">İptal</button>
-                <button onclick="saveUserSettings()" class="px-5 py-2 rounded-lg text-sm font-semibold bg-discord-blurple hover:bg-discord-blurpleHover text-white shadow-md cursor-pointer">Değişiklikleri Kaydet</button>
-            </div>
+      <div class="space-y-5">
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-widest text-[#8e8e93] mb-2">Üye Adın</label>
+          <input id="username-input" type="text" maxlength="20" placeholder="Adını gir..."
+            class="w-full bg-black text-white px-4 py-3 border border-[#2c2c2e] focus:border-white focus:outline-none text-sm font-medium placeholder-[#52525b]" />
         </div>
-    </div>
 
-    <!-- YENİ KANAL OLUŞTURMA MODALI -->
-    <div id="create-channel-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
-        <div class="bg-discord-base border border-white/10 rounded-2xl max-w-sm w-full p-6 shadow-2xl">
-            <h3 class="font-display text-lg font-bold text-white mb-1">Yeni Metin Kanalı Oluştur</h3>
-            <p class="text-xs text-discord-muted mb-4">Oluşturulan kanal odadaki tüm arkadaşlarınla anında senkronize olur.</p>
-            <div class="space-y-3">
-                <div>
-                    <label class="block text-xs font-bold uppercase text-discord-muted mb-1">Kanal Adı</label>
-                    <div class="relative">
-                        <span class="absolute left-3 top-2.5 text-discord-muted font-bold">#</span>
-                        <input id="new-channel-name" type="text" maxlength="22" placeholder="yeni-kanal"
-                            class="w-full bg-discord-darkest text-white pl-7 pr-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-discord-blurple" />
-                    </div>
-                </div>
-                <div>
-                    <label class="block text-xs font-bold uppercase text-discord-muted mb-1">Kanal Konusu (İsteğe Bağlı)</label>
-                    <input id="new-channel-topic" type="text" maxlength="60" placeholder="Bu kanalda neler konuşulacak?"
-                        class="w-full bg-discord-darkest text-white px-3 py-2 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-discord-blurple" />
-                </div>
-            </div>
-            <div class="mt-5 flex justify-end gap-2">
-                <button onclick="closeCreateChannelModal()" class="px-3.5 py-2 rounded-lg text-xs font-medium text-discord-muted hover:text-white cursor-pointer">Vazgeç</button>
-                <button onclick="confirmCreateChannel()" class="px-4 py-2 rounded-lg text-xs font-bold bg-discord-blurple hover:bg-discord-blurpleHover text-white cursor-pointer">Kanal Oluştur</button>
-            </div>
+        <div>
+          <label class="block text-[11px] font-bold uppercase tracking-widest text-[#8e8e93] mb-2">Rozet Rengi</label>
+          <div id="color-picker" class="flex gap-2.5">
+            <button type="button" data-color="#ffffff" class="color-opt w-8 h-8 rounded-full bg-white ring-2 ring-[#ceff00]"></button>
+            <button type="button" data-color="#ceff00" class="color-opt w-8 h-8 rounded-full bg-[#ceff00]"></button>
+            <button type="button" data-color="#a1a1aa" class="color-opt w-8 h-8 rounded-full bg-[#a1a1aa]"></button>
+            <button type="button" data-color="#52525b" class="color-opt w-8 h-8 rounded-full bg-[#52525b]"></button>
+            <button type="button" data-color="#27272a" class="color-opt w-8 h-8 rounded-full bg-[#27272a] border border-white/30"></button>
+          </div>
         </div>
-    </div>
 
-    <!-- DAVET / ODA BİLGİSİ MODALI -->
-    <div id="invite-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
-        <div class="bg-discord-base border border-white/10 rounded-2xl max-w-md w-full p-6 shadow-2xl">
-            <div class="flex items-center justify-between mb-3">
-                <h3 class="font-display text-lg font-bold text-white flex items-center gap-2">
-                    <i data-lucide="user-plus" class="w-5 h-5 text-discord-green"></i>
-                    Arkadaşlarını BLAH Chat'e Davet Et
-                </h3>
-                <button onclick="closeInviteModal()" class="text-discord-muted hover:text-white p-1 rounded-lg cursor-pointer">
-                    <i data-lucide="x" class="w-5 h-5"></i>
-                </button>
-            </div>
-            <p class="text-xs text-discord-muted mb-4">
-                Aşağıdaki **Oda Kodunu** veya **Doğrudan Davet Linkini** WhatsApp/Discord üzerinden arkadaşlarına gönder. 30 kişiye kadar aynı anda bağlanabilirsiniz!
-            </p>
+        <div class="pt-3 border-t border-[#262626] space-y-3">
+          <button id="create-room-btn"
+            class="w-full bg-white hover:bg-[#e5e5e5] text-black font-extrabold uppercase tracking-wider py-3.5 transition text-xs">
+            + Yeni Oturum Başlat (Kurucu)
+          </button>
 
-            <div class="space-y-3">
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-discord-muted mb-1">Oda Kodu</label>
-                    <div class="flex items-center gap-2 bg-discord-darkest p-2 rounded-xl border border-white/10">
-                        <span id="invite-code-display" class="flex-1 font-mono text-base font-bold text-white px-2 tracking-wider">BLAH-0000</span>
-                        <button onclick="copyRoomCode()" class="bg-discord-blurple hover:bg-discord-blurpleHover text-white text-xs font-bold px-3.5 py-2 rounded-lg transition cursor-pointer">
-                            Kodu Kopyala
-                        </button>
-                    </div>
-                </div>
+          <div class="relative flex py-1 items-center">
+            <div class="flex-grow border-t border-[#262626]"></div>
+            <span class="flex-shrink mx-3 text-[10px] uppercase tracking-widest text-[#8e8e93] font-bold">veya kod ile gir</span>
+            <div class="flex-grow border-t border-[#262626]"></div>
+          </div>
 
-                <div>
-                    <label class="block text-[11px] font-bold uppercase text-discord-muted mb-1">Tek Tıkla Katılım Linki</label>
-                    <div class="flex items-center gap-2 bg-discord-darkest p-2 rounded-xl border border-white/10">
-                        <input id="invite-link-display" readonly type="text" class="flex-1 bg-transparent text-xs text-discord-muted px-2 focus:outline-none truncate" />
-                        <button onclick="copyInviteLink()" class="bg-discord-green hover:bg-emerald-600 text-white text-xs font-bold px-3.5 py-2 rounded-lg transition shrink-0 cursor-pointer">
-                            Linki Kopyala
-                        </button>
-                    </div>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!-- ANA UYGULAMA İSKELETİ -->
-    <div id="app-container" class="flex-1 flex h-full w-full overflow-hidden relative">
-
-        <!-- MOBİL ARKA PLAN KARARTMA (Çekmeceler Açıkken) -->
-        <div id="mobile-backdrop" onclick="closeMobileDrawers()" class="fixed inset-0 bg-black/60 z-20 hidden lg:hidden"></div>
-
-        <!-- 1. EN SOL SUNUCU ÇUBUĞU (Server Rail) -->
-        <nav class="w-[72px] bg-discord-darkest flex flex-col items-center py-3 gap-2.5 shrink-0 z-30 border-r border-black/20">
-            <!-- Ana Sunucu İkonu: BLAH Chat -->
-            <div class="relative group flex items-center justify-center w-full">
-                <div class="absolute left-0 w-1 h-9 bg-white rounded-r-full transition-all"></div>
-                <button onclick="showToast('Zaten BLAH Chat ana sunucusundasın!', 'info')" title="BLAH Chat Ana Sunucu"
-                    class="w-12 h-12 rounded-2xl bg-discord-blurple text-white font-display font-extrabold text-sm flex items-center justify-center shadow-lg shadow-discord-blurple/30 transition-all cursor-pointer">
-                    BLAH
-                </button>
-            </div>
-
-            <div class="w-8 h-[2px] bg-discord-base rounded-full my-0.5"></div>
-
-            <!-- Arkadaş Davet Et / Oda Kodu -->
-            <button onclick="openInviteModal()" title="Arkadaş Davet Et / Oda Kodu"
-                class="w-12 h-12 rounded-[24px] hover:rounded-2xl bg-discord-base hover:bg-discord-green text-discord-green hover:text-white flex items-center justify-center transition-all duration-200 cursor-pointer group">
-                <i data-lucide="user-plus" class="w-5 h-5"></i>
+          <div class="flex gap-2">
+            <input id="room-code-input" type="text" maxlength="12" placeholder="BLAH-XXXX"
+              class="flex-1 bg-black text-white uppercase px-4 py-3 border border-[#2c2c2e] focus:border-white focus:outline-none text-sm font-mono tracking-wider" />
+            <button id="join-room-btn"
+              class="bg-[#161616] hover:bg-white hover:text-black border border-white text-white font-extrabold uppercase tracking-wider px-6 py-3 transition text-xs">
+              Katıl
             </button>
+          </div>
+        </div>
+      </div>
+    </div>
+  </div>
 
-            <!-- Hızlı Zar At / Mini Eğlence -->
-            <button onclick="sendQuickDice()" title="Sohbete Zar At (/zar)"
-                class="w-12 h-12 rounded-[24px] hover:rounded-2xl bg-discord-base hover:bg-discord-blurple text-discord-text hover:text-white flex items-center justify-center transition-all duration-200 cursor-pointer">
-                <i data-lucide="dices" class="w-5 h-5"></i>
+  <!-- ANA UYGULAMA EKRANI -->
+  <div id="app-screen" class="hidden h-full w-full flex overflow-hidden bg-black">
+
+    <!-- EN SOL MONOKROM NAVİGASYON ŞERİDİ -->
+    <div class="w-[68px] bg-black flex flex-col items-center py-4 gap-3 shrink-0 border-r border-[#262626]">
+      <div class="w-11 h-11 bg-white text-black font-black flex items-center justify-center text-xs tracking-tighter cursor-pointer" title="BLAH Club v0.1">
+        BLAH
+      </div>
+      <div class="w-6 h-[1px] bg-[#262626]"></div>
+
+      <!-- Davet Linki Kopyala -->
+      <button id="copy-invite-sidebar" title="Davet Linkini Kopyala"
+        class="w-11 h-11 bg-[#161616] hover:bg-white text-white hover:text-black border border-[#262626] transition flex items-center justify-center">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+        </svg>
+      </button>
+
+      <!-- Bildirim Sesi Aç/Kapat -->
+      <button id="toggle-sound-btn" title="Bildirim Sesleri Açık"
+        class="w-11 h-11 bg-[#161616] hover:bg-[#262626] text-[#ceff00] border border-[#262626] transition flex items-center justify-center">
+        <svg id="bell-on-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+        </svg>
+        <svg id="bell-off-icon" class="w-5 h-5 hidden text-[#8e8e93]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13.73 21a2 2 0 01-3.46 0M18.63 13A17.89 17.89 0 0118 8M6.26 6.26A5.86 5.86 0 006 8c0 7-3 9-3 9h14M18 8a6 6 0 00-9.33-5M1 1l22 22"/>
+        </svg>
+      </button>
+
+      <!-- Odadan Ayrıl -->
+      <button id="leave-room-btn" title="Oturumdan Çık"
+        class="mt-auto w-11 h-11 bg-[#161616] hover:bg-white text-[#8e8e93] hover:text-black border border-[#262626] transition flex items-center justify-center">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+        </svg>
+      </button>
+    </div>
+
+    <!-- KANALLAR PANELİ -->
+    <div class="w-64 bg-[#0d0d0d] flex flex-col shrink-0 border-r border-[#262626]">
+      <!-- Oda Başlığı -->
+      <div class="h-14 px-4 border-b border-[#262626] flex items-center justify-between">
+        <div class="truncate">
+          <div class="flex items-center gap-1.5">
+            <span class="text-white font-black text-xs uppercase tracking-wider">BLAH CLUB</span>
+            <span class="text-[9px] font-black bg-white text-black px-1">v0.1</span>
+          </div>
+          <div id="room-badge" class="text-[11px] font-mono text-[#8e8e93] cursor-pointer hover:text-white mt-0.5" title="Kopyalamak için tıkla">BLAH-0000</div>
+        </div>
+        <div class="text-right">
+          <div id="session-timer" class="text-[11px] font-mono text-white font-bold">00:00</div>
+          <div class="flex items-center justify-end gap-1 text-[9px] text-[#ceff00] uppercase font-bold">
+            <span id="conn-dot" class="w-1.5 h-1.5 rounded-full bg-[#ceff00]"></span> CANLI
+          </div>
+        </div>
+      </div>
+
+      <!-- Kanal Listesi -->
+      <div class="flex-1 overflow-y-auto px-3 py-4 space-y-6">
+        <!-- Metin Kanalları -->
+        <div>
+          <div class="px-2 mb-2 text-[10px] font-extrabold uppercase tracking-widest text-[#8e8e93]">Akış Kanalları</div>
+          <div class="space-y-1" id="text-channels-list">
+            <button data-channel="genel" class="text-ch-btn w-full flex items-center justify-between px-3 py-2 bg-white text-black font-bold text-xs uppercase tracking-wider">
+              <span># genel-sohbet</span>
             </button>
-
-            <!-- GitHub Bilgi / Yardım -->
-            <button onclick="showGithubHelp()" title="GitHub Pages Kurulum Rehberi"
-                class="w-12 h-12 rounded-[24px] hover:rounded-2xl bg-discord-base hover:bg-discord-active text-discord-muted hover:text-white flex items-center justify-center transition-all duration-200 cursor-pointer">
-                <i data-lucide="github" class="w-5 h-5"></i>
+            <button data-channel="oyun" class="text-ch-btn w-full flex items-center justify-between px-3 py-2 text-[#8e8e93] hover:bg-[#161616] hover:text-white font-bold text-xs uppercase tracking-wider transition">
+              <span># takım-lobisi</span>
             </button>
+            <button data-channel="muzik" class="text-ch-btn w-full flex items-center justify-between px-3 py-2 text-[#8e8e93] hover:bg-[#161616] hover:text-white font-bold text-xs uppercase tracking-wider transition">
+              <span># medya-ve-link</span>
+            </button>
+          </div>
+        </div>
 
-            <div class="mt-auto flex flex-col items-center gap-2.5">
-                <!-- Kullanıcı Ayarları -->
-                <button onclick="openSettingsModal()" title="Profil & Ayarlar"
-                    class="w-12 h-12 rounded-[24px] hover:rounded-2xl bg-discord-base hover:bg-discord-active text-discord-muted hover:text-white flex items-center justify-center transition-all duration-200 cursor-pointer">
-                    <i data-lucide="settings" class="w-5 h-5"></i>
-                </button>
-            </div>
-        </nav>
-
-        <!-- 2. KANAL LİSTESİ SIDEBAR (Sol Çekmece) -->
-        <aside id="channel-sidebar" class="w-64 bg-discord-darker flex flex-col shrink-0 z-30 fixed lg:static inset-y-0 left-[72px] lg:left-0 transform -translate-x-[130%] lg:translate-x-0 sidebar-transition shadow-2xl lg:shadow-none">
-            <!-- Sunucu Başlığı -->
-            <header onclick="openInviteModal()" class="h-12 px-4 flex items-center justify-between border-b border-black/25 hover:bg-discord-hover transition cursor-pointer shrink-0">
-                <div class="flex items-center gap-2 truncate">
-                    <span class="font-display font-bold text-white text-[15px] truncate">BLAH Chat</span>
-                    <span id="role-badge" class="text-[10px] font-bold px-1.5 py-0.5 rounded bg-discord-blurple/20 text-discord-blurple uppercase">P2P</span>
-                </div>
-                <span id="online-counter-badge" class="text-[11px] font-semibold bg-discord-green/20 text-discord-green px-2 py-0.5 rounded-full shrink-0">
-                    1/30
+        <!-- Ses Kanalları -->
+        <div>
+          <div class="px-2 mb-2 flex items-center justify-between">
+            <span class="text-[10px] font-extrabold uppercase tracking-widest text-[#8e8e93]">Ses Odaları</span>
+            <button id="ptt-toggle-btn" title="Bas-Konuş Modunu Aç/Kapat (V Tuşu)"
+              class="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 border border-[#262626] text-[#8e8e93] hover:text-white">
+              PTT: KAPALI
+            </button>
+          </div>
+          <div class="space-y-2.5">
+            <div class="bg-[#121212] border border-[#222222] p-2">
+              <button data-voice="Ana Kadro" class="voice-ch-btn w-full flex items-center justify-between text-white hover:text-[#ceff00] font-bold text-xs uppercase tracking-wider">
+                <span class="flex items-center gap-2">
+                  <span class="w-2 h-2 bg-white inline-block"></span>
+                  Ana Kadro
                 </span>
-            </header>
-
-            <!-- Kanallar Kaydırılabilir Alan -->
-            <div class="flex-1 overflow-y-auto px-2 py-3 space-y-5">
-                <!-- METİN KANALLARI -->
-                <div>
-                    <div class="px-2 mb-1.5 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-discord-muted hover:text-discord-text">
-                        <span>Metin Kanalları</span>
-                        <button onclick="openCreateChannelModal()" title="Yeni Metin Kanalı Ekle" class="hover:text-white p-0.5 rounded cursor-pointer">
-                            <i data-lucide="plus" class="w-4 h-4"></i>
-                        </button>
-                    </div>
-                    <div id="text-channel-list" class="space-y-0.5">
-                        <!-- JS ile render edilecek -->
-                    </div>
-                </div>
-
-                <!-- SESLİ KANALLAR -->
-                <div>
-                    <div class="px-2 mb-1.5 flex items-center justify-between text-xs font-bold uppercase tracking-wider text-discord-muted">
-                        <span>Sesli Kanallar (30 Kişilik)</span>
-                        <i data-lucide="volume-2" class="w-3.5 h-3.5"></i>
-                    </div>
-                    <div id="voice-channel-list" class="space-y-1">
-                        <!-- JS ile render edilecek -->
-                    </div>
-                </div>
+                <span class="text-[10px] font-mono text-[#8e8e93]" id="vc-count-Ana Kadro">0/30</span>
+              </button>
+              <div id="vc-users-Ana Kadro" class="mt-2 space-y-1.5"></div>
             </div>
 
-            <!-- AKTİF SES BAĞLANTISI PANELİ (Sadece sesli kanala girince görünür) -->
-            <div id="voice-status-panel" class="hidden bg-[#232428] px-3 py-2.5 border-t border-black/30">
-                <div class="flex items-center justify-between mb-1">
-                    <div class="flex items-center gap-1.5 text-discord-green">
-                        <i data-lucide="signal" class="w-4 h-4 animate-pulse"></i>
-                        <span class="text-xs font-bold">Ses Bağlantısı Kuruldu</span>
-                    </div>
-                    <button onclick="leaveVoiceChannel()" title="Bağlantıyı Kes" class="text-discord-muted hover:text-discord-red p-1 rounded hover:bg-white/5 transition cursor-pointer">
-                        <i data-lucide="phone-off" class="w-4 h-4"></i>
-                    </button>
-                </div>
-                <div id="active-voice-channel-name" class="text-[11px] text-discord-muted truncate">
-                    Genel Muhabbet / BLAH Chat
-                </div>
+            <div class="bg-[#121212] border border-[#222222] p-2">
+              <button data-voice="Maç / Oyun" class="voice-ch-btn w-full flex items-center justify-between text-white hover:text-[#ceff00] font-bold text-xs uppercase tracking-wider">
+                <span class="flex items-center gap-2">
+                  <span class="w-2 h-2 bg-white inline-block"></span>
+                  Maç / Oyun
+                </span>
+                <span class="text-[10px] font-mono text-[#8e8e93]" id="vc-count-Maç / Oyun">0/30</span>
+              </button>
+              <div id="vc-users-Maç / Oyun" class="mt-2 space-y-1.5"></div>
             </div>
 
-            <!-- ALT KULLANICI KONTROL PANELİ -->
-            <div class="h-[54px] bg-[#232428] px-2.5 flex items-center justify-between gap-1.5 shrink-0 border-t border-black/20">
-                <div onclick="openSettingsModal()" class="flex items-center gap-2 p-1 rounded-lg hover:bg-discord-hover cursor-pointer flex-1 min-w-0">
-                    <div class="relative shrink-0">
-                        <div id="self-panel-avatar" class="w-8 h-8 rounded-full bg-discord-blurple flex items-center justify-center text-base">
-                            🦊
-                        </div>
-                        <span id="self-panel-status-dot" class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full bg-discord-green border-2 border-[#232428]"></span>
-                    </div>
-                    <div class="min-w-0 flex-1">
-                        <div id="self-panel-name" class="text-xs font-bold text-white truncate">Misafir</div>
-                        <div id="self-panel-sub" class="text-[10px] text-discord-muted truncate">Çevrimiçi</div>
-                    </div>
-                </div>
-
-                <!-- Mikrofon / Sağırlaştır / Ayarlar Butonları -->
-                <div class="flex items-center gap-0.5 shrink-0">
-                    <button id="btn-toggle-mute" onclick="toggleMute()" title="Mikrofonu Aç/Kapat"
-                        class="p-2 rounded-lg text-discord-muted hover:text-white hover:bg-discord-hover transition cursor-pointer">
-                        <i id="icon-mic" data-lucide="mic" class="w-4 h-4"></i>
-                    </button>
-                    <button id="btn-toggle-deafen" onclick="toggleDeafen()" title="Sağırlaştır (Sesi Kapat)"
-                        class="p-2 rounded-lg text-discord-muted hover:text-white hover:bg-discord-hover transition cursor-pointer">
-                        <i id="icon-headset" data-lucide="headphones" class="w-4 h-4"></i>
-                    </button>
-                    <button onclick="openSettingsModal()" title="Kullanıcı Ayarları"
-                        class="p-2 rounded-lg text-discord-muted hover:text-white hover:bg-discord-hover transition cursor-pointer">
-                        <i data-lucide="settings" class="w-4 h-4"></i>
-                    </button>
-                </div>
+            <div class="bg-[#121212] border border-[#222222] p-2">
+              <button data-voice="Dinlenme" class="voice-ch-btn w-full flex items-center justify-between text-white hover:text-[#ceff00] font-bold text-xs uppercase tracking-wider">
+                <span class="flex items-center gap-2">
+                  <span class="w-2 h-2 bg-[#52525b] inline-block"></span>
+                  Dinlenme
+                </span>
+                <span class="text-[10px] font-mono text-[#8e8e93]" id="vc-count-Dinlenme">0/30</span>
+              </button>
+              <div id="vc-users-Dinlenme" class="mt-2 space-y-1.5"></div>
             </div>
-        </aside>
-
-        <!-- 3. ANA SOHBET ALANI -->
-        <main class="flex-1 bg-discord-base flex flex-col min-w-0 h-full relative">
-            <!-- Üst Kanal Başlık Çubuğu -->
-            <header class="h-12 px-3 sm:px-4 flex items-center justify-between border-b border-black/25 shadow-sm shrink-0 bg-discord-base/95 backdrop-blur">
-                <div class="flex items-center gap-2 min-w-0">
-                    <!-- Mobil Kanal Menüsü Butonu -->
-                    <button onclick="toggleMobileChannels()" class="lg:hidden p-1.5 -ml-1 text-discord-muted hover:text-white rounded-lg hover:bg-discord-hover cursor-pointer">
-                        <i data-lucide="menu" class="w-5 h-5"></i>
-                    </button>
-
-                    <span class="text-discord-muted font-bold text-xl">#</span>
-                    <h1 id="current-channel-title" class="font-bold text-white text-sm sm:text-base truncate">genel-sohbet</h1>
-                    <div class="hidden md:block h-4 w-[1px] bg-white/10 mx-1"></div>
-                    <p id="current-channel-topic" class="hidden md:block text-xs text-discord-muted truncate">
-                        Ekibin ana buluşma noktası! Selam ver, muhabbete katıl.
-                    </p>
-                </div>
-
-                <!-- Sağ Üst Araçlar (Oda Kodu Hapı + Üye Listesi Aç/Kapat) -->
-                <div class="flex items-center gap-2 shrink-0">
-                    <button onclick="copyRoomCode()" title="Oda Kodunu Kopyala"
-                        class="flex items-center gap-1.5 bg-discord-darkest hover:bg-discord-darker text-xs font-mono font-semibold text-discord-text px-2.5 py-1.5 rounded-lg border border-white/10 transition cursor-pointer">
-                        <span class="w-2 h-2 rounded-full bg-discord-green animate-pulse"></span>
-                        <span id="header-room-code">DEMO-MOD</span>
-                        <i data-lucide="copy" class="w-3.5 h-3.5 text-discord-muted"></i>
-                    </button>
-
-                    <button onclick="toggleMemberSidebar()" title="Üye Listesini Göster/Gizle"
-                        class="p-2 rounded-lg text-discord-muted hover:text-white hover:bg-discord-hover transition cursor-pointer">
-                        <i data-lucide="users" class="w-5 h-5"></i>
-                    </button>
-                </div>
-            </header>
-
-            <!-- Mesaj Akışı Alanı -->
-            <div id="messages-container" class="flex-1 overflow-y-auto px-3 sm:px-5 py-4 space-y-1 select-text">
-                <!-- Karşılama Banner'ı ve Mesajlar JS ile eklenecek -->
-            </div>
-
-            <!-- Yazıyor Göstergesi (Typing Indicator) -->
-            <div id="typing-indicator" class="h-5 px-5 text-xs text-discord-muted flex items-center gap-1.5 shrink-0">
-                <!-- Örn: "Ahmet yazıyor..." -->
-            </div>
-
-            <!-- Yanıtlanan Mesaj Önizleme Çubuğu -->
-            <div id="reply-preview-bar" class="hidden mx-3 sm:mx-4 px-3.5 py-2 bg-discord-darker rounded-t-xl border-b border-white/5 flex items-center justify-between text-xs">
-                <div class="flex items-center gap-2 truncate">
-                    <i data-lucide="corner-up-left" class="w-3.5 h-3.5 text-discord-blurple shrink-0"></i>
-                    <span class="text-discord-muted">Yanıtlanıyor:</span>
-                    <span id="reply-target-user" class="font-bold text-white">Kullanıcı</span>
-                    <span id="reply-target-text" class="text-discord-muted truncate">Mesaj içeriği...</span>
-                </div>
-                <button onclick="cancelReply()" class="text-discord-muted hover:text-white p-0.5 cursor-pointer">
-                    <i data-lucide="x" class="w-4 h-4"></i>
-                </button>
-            </div>
-
-            <!-- Mesaj Gönderme Çubuğu -->
-            <div class="px-3 sm:px-4 pb-4 pt-1 shrink-0 relative">
-                <!-- Hızlı Aksiyon Menüsü (+ Butonu) -->
-                <div id="quick-actions-popover" class="hidden absolute bottom-16 left-4 bg-discord-darkest border border-white/10 rounded-xl shadow-2xl p-2 w-60 z-20 space-y-1">
-                    <button onclick="promptImageUrl()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-discord-text hover:bg-discord-blurple hover:text-white transition cursor-pointer">
-                        <i data-lucide="image" class="w-4 h-4"></i>
-                        <span>Resim / GIF Bağlantısı Paylaş</span>
-                    </button>
-                    <button onclick="promptMiniPoll()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-discord-text hover:bg-discord-blurple hover:text-white transition cursor-pointer">
-                        <i data-lucide="bar-chart-2" class="w-4 h-4"></i>
-                        <span>Hızlı Anket Başlat</span>
-                    </button>
-                    <button onclick="sendQuickDice(); toggleQuickActions()" class="w-full flex items-center gap-2.5 px-3 py-2 rounded-lg text-xs font-medium text-discord-text hover:bg-discord-blurple hover:text-white transition cursor-pointer">
-                        <i data-lucide="dices" class="w-4 h-4"></i>
-                        <span>Zar At (1-100)</span>
-                    </button>
-                </div>
-
-                <!-- Hızlı Emoji Seçici Popover -->
-                <div id="emoji-picker-popover" class="hidden absolute bottom-16 right-4 bg-discord-darkest border border-white/10 rounded-xl shadow-2xl p-3 w-64 z-20">
-                    <div class="text-[11px] font-bold uppercase text-discord-muted mb-2">Hızlı İfadeler</div>
-                    <div id="quick-emoji-grid" class="grid grid-cols-6 gap-1.5 text-xl">
-                        <!-- JS ile doldurulacak -->
-                    </div>
-                </div>
-
-                <div class="bg-discord-input rounded-xl px-3 py-2.5 flex items-center gap-2.5 shadow-inner border border-white/5 focus-within:border-discord-blurple/50 transition">
-                    <button onclick="toggleQuickActions()" title="Ekle (Resim, Anket, Zar)"
-                        class="w-7 h-7 rounded-full bg-discord-muted/20 hover:bg-discord-muted/30 text-discord-text flex items-center justify-center shrink-0 transition cursor-pointer">
-                        <i data-lucide="plus" class="w-4 h-4"></i>
-                    </button>
-
-                    <input id="chat-input" type="text" autocomplete="off" placeholder="#genel-sohbet kanalına mesaj gönder..."
-                        class="flex-1 bg-transparent text-sm text-white placeholder-discord-muted focus:outline-none min-w-0" />
-
-                    <button onclick="toggleEmojiPicker()" title="Emoji Seç"
-                        class="text-discord-muted hover:text-discord-yellow transition p-1 shrink-0 cursor-pointer">
-                        <i data-lucide="smile" class="w-5 h-5"></i>
-                    </button>
-
-                    <button onclick="handleSendMessage()" title="Gönder"
-                        class="bg-discord-blurple hover:bg-discord-blurpleHover text-white p-2 rounded-lg transition shrink-0 cursor-pointer">
-                        <i data-lucide="send-horizontal" class="w-4 h-4"></i>
-                    </button>
-                </div>
-            </div>
-        </main>
-
-        <!-- 4. SAĞ ÜYE LİSTESİ SIDEBAR (30 Kişilik Arkadaş Listesi) -->
-        <aside id="member-sidebar" class="w-60 bg-discord-darker border-l border-black/20 flex flex-col shrink-0 z-30 fixed lg:static inset-y-0 right-0 transform translate-x-full lg:translate-x-0 sidebar-transition shadow-2xl lg:shadow-none">
-            <div class="h-12 px-4 flex items-center justify-between border-b border-black/25 shrink-0">
-                <span class="text-xs font-bold uppercase tracking-wider text-discord-muted">Üye Listesi</span>
-                <span id="member-sidebar-count" class="text-xs font-bold text-discord-green">1 / 30 Aktif</span>
-            </div>
-            <div id="member-list-container" class="flex-1 overflow-y-auto px-2.5 py-3 space-y-4">
-                <!-- Kategorize edilmiş üyeler JS ile doldurulacak -->
-            </div>
-        </aside>
-
-    </div>
-
-    <!-- GÖRSEL / ANKET GİRİŞ DİYALOĞU (prompt() yerine özel modern modal) -->
-    <div id="custom-prompt-modal" class="fixed inset-0 z-50 bg-black/75 backdrop-blur-sm hidden items-center justify-center p-4">
-        <div class="bg-discord-base border border-white/10 rounded-2xl max-w-md w-full p-5 shadow-2xl">
-            <h3 id="prompt-modal-title" class="font-display text-base font-bold text-white mb-1">Başlık</h3>
-            <p id="prompt-modal-desc" class="text-xs text-discord-muted mb-3">Açıklama</p>
-            <input id="prompt-modal-input" type="text" class="w-full bg-discord-darkest text-white px-3.5 py-2.5 rounded-lg text-sm focus:outline-none focus:ring-2 focus:ring-discord-blurple mb-4" />
-            <div class="flex justify-end gap-2">
-                <button onclick="closeCustomPrompt()" class="px-3.5 py-2 rounded-lg text-xs font-medium text-discord-muted hover:text-white cursor-pointer">İptal</button>
-                <button id="prompt-modal-confirm" class="px-4 py-2 rounded-lg text-xs font-bold bg-discord-blurple hover:bg-discord-blurpleHover text-white cursor-pointer">Paylaş</button>
-            </div>
+          </div>
         </div>
+      </div>
+
+      <!-- Aktif Ses Bağlantısı Durum Çubuğu -->
+      <div id="voice-status-bar" class="hidden bg-[#161616] px-3 py-2.5 border-t border-[#262626] flex items-center justify-between">
+        <div>
+          <div class="text-[10px] font-black uppercase tracking-widest text-[#ceff00] flex items-center gap-1.5">
+            <span class="w-2 h-2 rounded-full bg-[#ceff00] animate-pulse"></span> SES AKTİF
+          </div>
+          <div id="active-voice-name" class="text-xs font-bold text-white truncate max-w-[150px] mt-0.5">Ana Kadro</div>
+        </div>
+        <button id="disconnect-voice-btn" title="Sesten Ayrıl" class="px-2 py-1 bg-black hover:bg-white text-white hover:text-black border border-[#262626] text-[10px] font-extrabold uppercase">
+          Çık
+        </button>
+      </div>
+
+      <!-- Alt Kullanıcı Kontrol Çubuğu -->
+      <div class="h-14 bg-black px-3 border-t border-[#262626] flex items-center justify-between">
+        <div class="flex items-center gap-2.5 min-w-0">
+          <div id="my-avatar" class="w-8 h-8 rounded-full bg-white text-black font-black text-xs flex items-center justify-center shrink-0">K</div>
+          <div class="truncate">
+            <div id="my-name-display" class="text-xs font-bold text-white truncate">Kullanıcı</div>
+            <select id="status-select" class="bg-transparent text-[10px] font-bold uppercase tracking-wider text-[#ceff00] focus:outline-none cursor-pointer">
+              <option value="Müsait" class="bg-black text-white">● Müsait</option>
+              <option value="Oyunda" class="bg-black text-white">● Oyunda</option>
+              <option value="Antrenmanda" class="bg-black text-white">● Antrenmanda</option>
+              <option value="AFK" class="bg-black text-white">● AFK</option>
+            </select>
+          </div>
+        </div>
+        <div class="flex items-center gap-1">
+          <button id="mute-btn" title="Mikrofonu Aç/Kapat" class="p-2 hover:bg-[#161616] text-white border border-transparent hover:border-[#262626]">
+            <svg id="mic-on-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/>
+            </svg>
+            <svg id="mic-off-icon" class="w-4 h-4 hidden text-[#ceff00]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M1 1l22 22M9 9v3a3 3 0 005.12 2.12M15 9.34V4a3 3 0 00-5.94-.6M17 16.95A7 7 0 015 12v-2m14 0v2a7 7 0 01-.11 1.23M12 19v4M8 23h8"/>
+            </svg>
+          </button>
+          <button id="deafen-btn" title="Sesi Sağırlaştır" class="p-2 hover:bg-[#161616] text-white border border-transparent hover:border-[#262626]">
+            <svg id="headset-on-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 18v-6a9 9 0 0118 0v6"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z"/>
+            </svg>
+            <svg id="headset-off-icon" class="w-4 h-4 hidden text-[#ceff00]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M1 1l22 22M3 18v-6a9 9 0 0114.65-7.03M21 12v6M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z"/>
+            </svg>
+          </button>
+        </div>
+      </div>
     </div>
 
-    <script>
-        /* ==========================================================================
-           BLAH CHAT — ÇEKİRDEK UYGULAMA MİMARİSİ & P2P (PEERJS) SENKRONİZASYONU
-           ========================================================================== */
+    <!-- ORTA SOHBET ALANI -->
+    <div class="flex-1 bg-black flex flex-col min-w-0">
+      <!-- Üst Kanal Başlığı -->
+      <div class="h-14 px-5 border-b border-[#262626] flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-3">
+          <span id="current-channel-title" class="text-white font-black text-sm uppercase tracking-wider"># genel-sohbet</span>
+          <span class="hidden sm:inline text-[11px] text-[#8e8e93] border-l border-[#262626] pl-3 uppercase tracking-wider">NTC Edition • P2P 30 Üye</span>
+        </div>
+        <div class="flex items-center gap-2">
+          <button id="copy-invite-top" class="bg-white hover:bg-[#ceff00] text-black text-xs font-black uppercase tracking-wider px-3.5 py-2 transition flex items-center gap-2">
+            <span>Davet Et</span>
+            <span id="top-room-code" class="font-mono bg-black text-white px-1.5 py-0.5 text-[11px]">BLAH-0000</span>
+          </button>
+        </div>
+      </div>
 
-        // Sabitler & Tasarım Tokenları
-        const AVATAR_EMOJIS = ['🦊', '🐺', '🐼', '🦁', '🐸', '🐙', '🦄', '🐲', '🤖', '👾', '👻', '🥷', '🧙‍♂️', 'astronot' === 'x' ? '🚀' : '🧑‍🚀', '🦖', '🐧', '🦉', '🦈'];
-        const AVATAR_COLORS = ['#5865f2', '#23a55a', '#f0b232', '#f23f43', '#eb459e', '#00a8fc', '#9b59b6', '#e67e22'];
-        const QUICK_EMOJIS = ['👍', '😂', '🔥', '❤️', '🎮', '🎉', '😮', '😢', '👏', '💯', '🚀', '🍻', '💀', '👀', '🤝', '⚡', '🍕', '🏆'];
+      <!-- Mesaj Akışı -->
+      <div id="messages-container" class="flex-1 overflow-y-auto px-5 py-5 space-y-4 selectable"></div>
 
-        // Uygulama Durumu (State)
-        const state = {
-            mode: 'lobby', // 'host' | 'peer' | 'demo'
-            roomCode: '',
-            peer: null,
-            connections: new Map(), // peerId -> DataConnection (Host tüm peer'ları tutar, Peer sadece Host'u tutar)
-            mediaCalls: new Map(),  // peerId -> MediaConnection (Sesli sohbet)
-            localStream: null,
-            isMuted: false,
-            isDeafened: false,
-            isSpeaking: false,
-            audioContext: null,
-            analyser: null,
+      <!-- Mesaj Yazma Kutusu -->
+      <div class="px-5 pb-5 pt-2 shrink-0">
+        <form id="chat-form" class="bg-[#0d0d0d] border border-[#262626] focus-within:border-white px-4 py-3 flex items-center gap-3">
+          <input id="message-input" type="text" autocomplete="off" placeholder="#genel-sohbet kanalına yaz..."
+            class="flex-1 bg-transparent text-sm text-white placeholder-[#52525b] focus:outline-none" />
+          <button type="submit" class="bg-white hover:bg-[#ceff00] text-black font-black text-xs uppercase tracking-wider px-3.5 py-1.5 transition">
+            Gönder
+          </button>
+        </form>
+      </div>
+    </div>
 
-            // Kendi Kullanıcı Profilimiz
-            me: {
-                id: 'local-' + Math.random().toString(36).substring(2, 8),
-                name: 'Gezgin_' + Math.floor(100 + Math.random() * 899),
-                emoji: AVATAR_EMOJIS[Math.floor(Math.random() * AVATAR_EMOJIS.length)],
-                color: AVATAR_COLORS[Math.floor(Math.random() * AVATAR_COLORS.length)],
-                status: 'online', // online | idle | dnd
-                customStatus: "BLAH Chat'te takılıyor",
-                role: 'member', // host | member
-                voiceChannelId: null,
-                isMuted: false,
-                isDeafened: false,
-                isSpeaking: false
-            },
+    <!-- SAĞ ÜYE LİSTESİ -->
+    <div class="w-64 bg-[#0d0d0d] hidden md:flex flex-col shrink-0 border-l border-[#262626]">
+      <div class="h-14 px-4 border-b border-[#262626] flex items-center justify-between text-[11px] font-extrabold uppercase tracking-widest text-[#8e8e93]">
+        <span>Kadro</span>
+        <span class="text-white font-mono"><span id="online-count">1</span>/30</span>
+      </div>
+      <div id="members-list" class="flex-1 overflow-y-auto p-3 space-y-1.5"></div>
+    </div>
+  </div>
 
-            // Odadaki Tüm Üyeler (peerId -> userObj)
-            members: {},
+  <!-- BİLDİRİM TOAST -->
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-white text-black border border-black text-xs font-extrabold uppercase tracking-wider px-4 py-3 shadow-2xl">
+    Davet linki kopyalandı!
+  </div>
 
-            // Metin Kanalları
-            channels: [
-                { id: 'genel-sohbet', name: 'genel-sohbet', topic: 'Ekibin ana buluşma noktası! Selam ver, muhabbete katıl.' },
-                { id: 'oyun-odasi', name: 'oyun-odasi', topic: 'Valorant, CS2, LoL, Lethal Company takım toplama ve lobi kodları.' },
-                { id: 'muzik-ve-medya', name: 'muzik-ve-medya', topic: 'Şarkı önerileri, komik klipler ve ekran görüntüleri.' },
-                { id: 'duyurular', name: 'duyurular', topic: 'Buluşma saatleri ve önemli grup duyuruları.' }
-            ],
-            activeChannelId: 'genel-sohbet',
+  <!-- UZAK SES ELEMENTLERİ -->
+  <div id="remote-audios" class="hidden"></div>
 
-            // Sesli Kanallar
-            voiceChannels: [
-                { id: 'vc-genel', name: 'Genel Muhabbet' },
-                { id: 'vc-oyun', name: 'Oyun Ekibi (30 Kişilik)' },
-                { id: 'vc-afk', name: 'AFK Odası' }
-            ],
+  <script>
+    const BROKERS = [
+      'wss://broker.emqx.io:8084/mqtt',
+      'wss://broker.hivemq.com:8884/mqtt'
+    ];
+    const ICE_SERVERS = {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' }
+      ]
+    };
 
-            // Kanal Bazlı Mesajlar
-            messages: {
-                'genel-sohbet': [],
-                'oyun-odasi': [],
-                'muzik-ve-medya': [],
-                'duyurular': []
-            },
+    const myId = 'u_' + Math.random().toString(36).substring(2, 10);
+    let myName = '';
+    let myColor = '#ffffff';
+    let myStatus = 'Müsait';
+    let roomCode = '';
+    let activeTextChannel = 'genel';
+    let activeVoiceChannel = null;
+    let isMuted = false;
+    let isDeafened = false;
+    let isSpeaking = false;
+    let pushToTalk = false;
+    let soundEnabled = true;
+    let sessionStart = null;
 
-            // Yazıyor Göstergesi (userId -> { name, timeout })
-            typingUsers: {},
+    let mqttClient = null;
+    let heartbeatTimer = null;
+    let localStream = null;
+    let audioContext = null;
 
-            // Yanıtlanan Mesaj
-            replyingTo: null,
+    const members = {};
+    const channelMessages = { genel: [], oyun: [], muzik: [] };
+    const peerConnections = {};
 
-            // Mobil & UI Durumları
-            memberSidebarOpen: true
+    const lobbyScreen = document.getElementById('lobby-screen');
+    const appScreen = document.getElementById('app-screen');
+    const usernameInput = document.getElementById('username-input');
+    const roomCodeInput = document.getElementById('room-code-input');
+    const lobbyStatus = document.getElementById('lobby-status');
+    const lobbyStatusText = document.getElementById('lobby-status-text');
+
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('room')) {
+      roomCodeInput.value = urlParams.get('room').toUpperCase().trim();
+    }
+
+    document.querySelectorAll('.color-opt').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.color-opt').forEach(b => b.classList.remove('ring-2', 'ring-[#ceff00]'));
+        btn.classList.add('ring-2', 'ring-[#ceff00]');
+        myColor = btn.dataset.color;
+      });
+    });
+
+    function playBeep(freq = 620, duration = 0.06) {
+      if (!soundEnabled) return;
+      try {
+        const ctx = new (window.AudioContext || window.webkitAudioContext)();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = 'sine';
+        osc.frequency.value = freq;
+        gain.gain.value = 0.04;
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (e) {}
+    }
+
+    function showToast(msg, isAlert = false) {
+      const toast = document.getElementById('toast');
+      toast.textContent = msg;
+      toast.className = `fixed bottom-5 right-5 z-50 text-xs font-extrabold uppercase tracking-wider px-4 py-3 shadow-2xl ${
+        isAlert ? 'bg-[#ceff00] text-black' : 'bg-white text-black'
+      }`;
+      toast.classList.remove('hidden');
+      setTimeout(() => toast.classList.add('hidden'), 3000);
+    }
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = 'BLAH-';
+      for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function getHostId() {
+      const list = Object.values(members).sort((a, b) => a.joinedAt - b.joinedAt);
+      return list.length ? list[0].id : myId;
+    }
+
+    function getAvatarTextColor(bgHex) {
+      return ['#ffffff', '#ceff00', '#a1a1aa'].includes(bgHex.toLowerCase()) ? '#000000' : '#ffffff';
+    }
+
+    // Kronometre
+    setInterval(() => {
+      if (!sessionStart) return;
+      const diff = Math.floor((Date.now() - sessionStart) / 1000);
+      const m = String(Math.floor(diff / 60)).padStart(2, '0');
+      const s = String(diff % 60).padStart(2, '0');
+      document.getElementById('session-timer').textContent = `${m}:${s}`;
+    }, 1000);
+
+    document.getElementById('create-room-btn').addEventListener('click', () => {
+      const name = usernameInput.value.trim();
+      if (!name) return showToast('Lütfen üye adını gir!', true);
+      myName = name;
+      roomCode = generateRoomCode();
+      connectToRoom();
+    });
+
+    document.getElementById('join-room-btn').addEventListener('click', () => {
+      const name = usernameInput.value.trim();
+      const code = roomCodeInput.value.trim().toUpperCase();
+      if (!name) return showToast('Lütfen üye adını gir!', true);
+      if (!code || code.length < 4) return showToast('Geçerli bir oda kodu gir!', true);
+      myName = name;
+      roomCode = code.startsWith('BLAH-') ? code : 'BLAH-' + code;
+      connectToRoom();
+    });
+
+    function connectToRoom(brokerIndex = 0) {
+      lobbyStatus.classList.remove('hidden');
+      lobbyStatusText.textContent = `${roomCode} OTURUMUNA BAĞLANILIYOR...`;
+
+      const brokerUrl = BROKERS[brokerIndex % BROKERS.length];
+      mqttClient = mqtt.connect(brokerUrl, {
+        clientId: 'blah_' + myId + '_' + Math.random().toString(16).slice(2, 6),
+        clean: true,
+        connectTimeout: 6000,
+        reconnectPeriod: 2000
+      });
+
+      let connectedOnce = false;
+      const fallbackTimer = setTimeout(() => {
+        if (!connectedOnce) {
+          mqttClient.end(true);
+          connectToRoom(brokerIndex + 1);
+        }
+      }, 6500);
+
+      mqttClient.on('connect', () => {
+        connectedOnce = true;
+        clearTimeout(fallbackTimer);
+        sessionStart = Date.now();
+
+        const topicBase = `blahchat/v2/${roomCode}`;
+        mqttClient.subscribe(`${topicBase}/signal`);
+        mqttClient.subscribe(`${topicBase}/chat`);
+
+        members[myId] = {
+          id: myId,
+          name: myName,
+          color: myColor,
+          status: myStatus,
+          voiceChannel: activeVoiceChannel,
+          muted: isMuted,
+          speaking: false,
+          joinedAt: Date.now(),
+          lastSeen: Date.now()
         };
 
-        /* ==========================================================================
-           BAŞLANGIÇ & LOBİ İŞLEMLERİ
-           ========================================================================== */
-        window.addEventListener('DOMContentLoaded', () => {
-            lucide.createIcons();
-            initLobbyUI();
-            initSettingsUI();
-            initEmojiPicker();
-            setupInputListeners();
+        window.history.replaceState({}, '', `${window.location.pathname}?room=${roomCode}`);
 
-            // URL'de ?oda=BLAH-XXXX parametresi varsa otomatik doldur
-            const urlParams = new URLSearchParams(window.location.search);
-            const inviteCode = urlParams.get('oda');
-            if (inviteCode) {
-                document.getElementById('lobby-room-code').value = inviteCode.toUpperCase();
-                showToast(`Davet kodu algılandı: ${inviteCode.toUpperCase()}`, 'info');
+        lobbyScreen.classList.add('hidden');
+        appScreen.classList.remove('hidden');
+        document.getElementById('room-badge').textContent = roomCode;
+        document.getElementById('top-room-code').textContent = roomCode;
+        document.getElementById('my-name-display').textContent = myName;
+        const myAv = document.getElementById('my-avatar');
+        myAv.textContent = myName[0].toUpperCase();
+        myAv.style.backgroundColor = myColor;
+        myAv.style.color = getAvatarTextColor(myColor);
+
+        renderChatMessages();
+        publishSignal({ type: 'join', member: members[myId] });
+        renderMembers();
+
+        clearInterval(heartbeatTimer);
+        heartbeatTimer = setInterval(() => {
+          if (!mqttClient || !mqttClient.connected) return;
+          members[myId].lastSeen = Date.now();
+          members[myId].voiceChannel = activeVoiceChannel;
+          members[myId].muted = isMuted;
+          members[myId].speaking = isSpeaking;
+          members[myId].status = myStatus;
+          publishSignal({ type: 'heartbeat', member: members[myId] });
+
+          const now = Date.now();
+          let changed = false;
+          for (const id of Object.keys(members)) {
+            if (id !== myId && now - members[id].lastSeen > 12000) {
+              delete members[id];
+              closePeerConnection(id);
+              changed = true;
             }
+          }
+          if (changed) renderMembers();
+        }, 3500);
+      });
+
+      mqttClient.on('message', (topic, payload) => {
+        try {
+          const data = JSON.parse(payload.toString());
+          if (data.senderId === myId) return;
+          if (topic.endsWith('/chat')) handleIncomingChat(data);
+          else if (topic.endsWith('/signal')) handleIncomingSignal(data);
+        } catch (e) {}
+      });
+    }
+
+    function publishSignal(payload) {
+      if (!mqttClient || !mqttClient.connected) return;
+      mqttClient.publish(`blahchat/v2/${roomCode}/signal`, JSON.stringify({
+        senderId: myId,
+        ...payload
+      }));
+    }
+
+    async function handleIncomingSignal(data) {
+      if (data.type === 'join' || data.type === 'heartbeat') {
+        const isNew = !members[data.member.id];
+        members[data.member.id] = { ...data.member, lastSeen: Date.now() };
+        renderMembers();
+
+        if (data.type === 'join') {
+          publishSignal({ type: 'presence', member: members[myId] });
+          if (getHostId() === myId) {
+            publishSignal({
+              type: 'sync_history',
+              targetId: data.senderId,
+              history: channelMessages
+            });
+          }
+          if (isNew) {
+            playBeep(740, 0.07);
+            appendSystemMessage(`${data.member.name} kadroya katıldı.`);
+          }
+        }
+
+        if (
+          activeVoiceChannel &&
+          data.member.voiceChannel === activeVoiceChannel &&
+          !peerConnections[data.senderId] &&
+          myId < data.senderId
+        ) {
+          initiateWebRTCCall(data.senderId);
+        }
+      } else if (data.type === 'presence') {
+        members[data.member.id] = { ...data.member, lastSeen: Date.now() };
+        renderMembers();
+        if (
+          activeVoiceChannel &&
+          data.member.voiceChannel === activeVoiceChannel &&
+          !peerConnections[data.senderId] &&
+          myId < data.senderId
+        ) {
+          initiateWebRTCCall(data.senderId);
+        }
+      } else if (data.type === 'sync_history' && data.targetId === myId) {
+        for (const ch of ['genel', 'oyun', 'muzik']) {
+          if (data.history[ch] && data.history[ch].length > channelMessages[ch].length) {
+            channelMessages[ch] = data.history[ch];
+          }
+        }
+        renderChatMessages();
+      } else if (data.type === 'react') {
+        const list = channelMessages[data.channel] || [];
+        const msg = list.find(m => m.id === data.msgId);
+        if (msg) {
+          msg.reactions = msg.reactions || {};
+          msg.reactions[data.emoji] = (msg.reactions[data.emoji] || 0) + 1;
+          if (data.channel === activeTextChannel) renderChatMessages();
+        }
+      } else if (data.type === 'leave') {
+        const leftName = members[data.senderId]?.name;
+        delete members[data.senderId];
+        closePeerConnection(data.senderId);
+        renderMembers();
+        if (leftName) appendSystemMessage(`${leftName} oturumdan ayrıldı.`);
+      } else if (data.type === 'rtc_offer' && data.targetId === myId) {
+        await handleRTCOffer(data.senderId, data.sdp);
+      } else if (data.type === 'rtc_answer' && data.targetId === myId) {
+        const pc = peerConnections[data.senderId];
+        if (pc) await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+      } else if (data.type === 'rtc_ice' && data.targetId === myId) {
+        const pc = peerConnections[data.senderId];
+        if (pc && data.candidate) {
+          try { await pc.addIceCandidate(new RTCIceCandidate(data.candidate)); } catch (e) {}
+        }
+      }
+    }
+
+    // --- YAZILI SOHBET & REAKSİYON ---
+    document.getElementById('chat-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('message-input');
+      const text = input.value.trim();
+      if (!text) return;
+
+      const msgObj = {
+        id: Date.now() + '_' + myId,
+        senderId: myId,
+        senderName: myName,
+        senderColor: myColor,
+        channel: activeTextChannel,
+        text,
+        reactions: {},
+        time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+      };
+
+      channelMessages[activeTextChannel].push(msgObj);
+      if (channelMessages[activeTextChannel].length > 100) channelMessages[activeTextChannel].shift();
+      renderChatMessages();
+
+      if (mqttClient && mqttClient.connected) {
+        mqttClient.publish(`blahchat/v2/${roomCode}/chat`, JSON.stringify(msgObj));
+      }
+      input.value = '';
+    });
+
+    function handleIncomingChat(msgObj) {
+      if (!channelMessages[msgObj.channel]) channelMessages[msgObj.channel] = [];
+      if (channelMessages[msgObj.channel].some(m => m.id === msgObj.id)) return;
+      channelMessages[msgObj.channel].push(msgObj);
+      playBeep(520, 0.05);
+      if (msgObj.channel === activeTextChannel) renderChatMessages();
+    }
+
+    window.addReaction = function(msgId, emoji) {
+      const msg = (channelMessages[activeTextChannel] || []).find(m => m.id === msgId);
+      if (!msg) return;
+      msg.reactions = msg.reactions || {};
+      msg.reactions[emoji] = (msg.reactions[emoji] || 0) + 1;
+      renderChatMessages();
+      publishSignal({ type: 'react', channel: activeTextChannel, msgId, emoji });
+    };
+
+    function renderChatMessages() {
+      const container = document.getElementById('messages-container');
+      container.innerHTML = `
+        <div class="bg-[#0d0d0d] border border-[#262626] p-4">
+          <div class="flex items-center justify-between mb-1">
+            <span class="text-white font-black text-xs uppercase tracking-widest">#${activeTextChannel} AKIŞI</span>
+            <span class="text-[10px] font-mono text-[#ceff00]">BLAH v0.1 NTC</span>
+          </div>
+          <p class="text-xs text-[#8e8e93]">
+            Oturum Kodu: <b class="text-white font-mono">${roomCode}</b> — Arkadaşlarını çağırmak için sağ üstteki <b>DAVET ET</b> butonunu kullan.
+          </p>
+        </div>
+      `;
+
+      (channelMessages[activeTextChannel] || []).forEach(m => {
+        const el = document.createElement('div');
+        el.className = 'group flex items-start gap-3.5 hover:bg-[#0d0d0d] p-2 border border-transparent hover:border-[#1f1f1f] transition';
+        const rxHtml = Object.entries(m.reactions || {}).map(([em, cnt]) =>
+          `<button onclick="addReaction('${m.id}','${em}')" class="px-1.5 py-0.5 bg-[#161616] border border-[#2c2c2e] text-[11px] text-white">${em} ${cnt}</button>`
+        ).join('');
+
+        el.innerHTML = `
+          <div class="w-9 h-9 rounded-full flex items-center justify-center font-black text-xs shrink-0 mt-0.5"
+               style="background-color:${m.senderColor}; color:${getAvatarTextColor(m.senderColor)}">
+            ${escapeHtml(m.senderName[0].toUpperCase())}
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="flex items-center justify-between">
+              <div class="flex items-baseline gap-2">
+                <span class="font-bold text-xs uppercase tracking-wider text-white">${escapeHtml(m.senderName)}</span>
+                <span class="text-[10px] font-mono text-[#8e8e93]">${m.time}</span>
+              </div>
+              <div class="opacity-0 group-hover:opacity-100 flex gap-1 transition">
+                <button onclick="addReaction('${m.id}','🔥')" class="text-xs px-1.5 py-0.5 bg-[#161616] hover:bg-white hover:text-black">🔥</button>
+                <button onclick="addReaction('${m.id}','⚡')" class="text-xs px-1.5 py-0.5 bg-[#161616] hover:bg-white hover:text-black">⚡</button>
+                <button onclick="addReaction('${m.id}','👏')" class="text-xs px-1.5 py-0.5 bg-[#161616] hover:bg-white hover:text-black">👏</button>
+              </div>
+            </div>
+            <div class="text-sm text-[#e5e5e5] break-words leading-relaxed mt-0.5">${escapeHtml(m.text)}</div>
+            ${rxHtml ? `<div class="flex gap-1.5 mt-1.5">${rxHtml}</div>` : ''}
+          </div>
+        `;
+        container.appendChild(el);
+      });
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function appendSystemMessage(text) {
+      const container = document.getElementById('messages-container');
+      const div = document.createElement('div');
+      div.className = 'text-[11px] font-mono text-[#8e8e93] flex items-center gap-2 px-2';
+      div.innerHTML = `<span class="text-[#ceff00]">■</span> <span>${escapeHtml(text)}</span>`;
+      container.appendChild(div);
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function escapeHtml(str) {
+      return String(str).replace(/[&<>"']/g, s => ({
+        '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+      }[s]));
+    }
+
+    document.querySelectorAll('.text-ch-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.text-ch-btn').forEach(b => {
+          b.className = 'text-ch-btn w-full flex items-center justify-between px-3 py-2 text-[#8e8e93] hover:bg-[#161616] hover:text-white font-bold text-xs uppercase tracking-wider transition';
         });
+        btn.className = 'text-ch-btn w-full flex items-center justify-between px-3 py-2 bg-white text-black font-bold text-xs uppercase tracking-wider';
+        activeTextChannel = btn.dataset.channel;
+        document.getElementById('current-channel-title').textContent = btn.textContent.trim();
+        document.getElementById('message-input').placeholder = `${btn.textContent.trim()} kanalına yaz...`;
+        renderChatMessages();
+      });
+    });
 
-        function initLobbyUI() {
-            const savedName = localStorage.getItem('blah_username');
-            const savedEmoji = localStorage.getItem('blah_emoji');
-            const savedColor = localStorage.getItem('blah_color');
+    // --- SESLİ SOHBET & BAS-KONUŞ (PTT) ---
+    document.getElementById('ptt-toggle-btn').addEventListener('click', () => {
+      pushToTalk = !pushToTalk;
+      const btn = document.getElementById('ptt-toggle-btn');
+      btn.textContent = pushToTalk ? 'PTT: AÇIK (V)' : 'PTT: KAPALI';
+      btn.className = pushToTalk
+        ? 'text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 bg-[#ceff00] text-black'
+        : 'text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 border border-[#262626] text-[#8e8e93] hover:text-white';
+      if (pushToTalk && localStream) {
+        isMuted = true;
+        localStream.getAudioTracks().forEach(t => t.enabled = false);
+        updateMicIcons();
+        showToast('Bas-Konuş aktif: Konuşmak için V tuşuna basılı tut', true);
+      }
+    });
 
-            if (savedName) state.me.name = savedName;
-            if (savedEmoji) state.me.emoji = savedEmoji;
-            if (savedColor) state.me.color = savedColor;
+    window.addEventListener('keydown', (e) => {
+      if (!pushToTalk || !activeVoiceChannel) return;
+      if (document.activeElement.tagName === 'INPUT') return;
+      if (e.code === 'KeyV' && isMuted) {
+        isMuted = false;
+        if (localStream) localStream.getAudioTracks().forEach(t => t.enabled = true);
+        updateMicIcons();
+      }
+    });
 
-            document.getElementById('lobby-username').value = state.me.name;
-            const avatarBtn = document.getElementById('lobby-avatar-btn');
-            avatarBtn.style.backgroundColor = state.me.color;
-            document.getElementById('lobby-avatar-emoji').textContent = state.me.emoji;
+    window.addEventListener('keyup', (e) => {
+      if (!pushToTalk || !activeVoiceChannel) return;
+      if (e.code === 'KeyV' && !isMuted) {
+        isMuted = true;
+        if (localStream) localStream.getAudioTracks().forEach(t => t.enabled = false);
+        updateMicIcons();
+      }
+    });
+
+    document.querySelectorAll('.voice-ch-btn').forEach(btn => {
+      btn.addEventListener('click', async () => {
+        const targetChannel = btn.dataset.voice;
+        if (activeVoiceChannel === targetChannel) return;
+        await joinVoiceChannel(targetChannel);
+      });
+    });
+
+    document.getElementById('disconnect-voice-btn').addEventListener('click', leaveVoiceChannel);
+
+    async function joinVoiceChannel(channelName) {
+      try {
+        if (!localStream) {
+          localStream = await navigator.mediaDevices.getUserMedia({
+            audio: { echoCancellation: true, noiseSuppression: true, autoGainControl: true },
+            video: false
+          });
+          setupVoiceActivityDetection(localStream);
         }
+        if (pushToTalk) isMuted = true;
+        localStream.getAudioTracks().forEach(t => t.enabled = !isMuted);
+        updateMicIcons();
 
-        function cycleLobbyAvatar() {
-            const nextEmoji = AVATAR_EMOJIS[(AVATAR_EMOJIS.indexOf(state.me.emoji) + 1) % AVATAR_EMOJIS.length];
-            const nextColor = AVATAR_COLORS[(AVATAR_COLORS.indexOf(state.me.color) + 1) % AVATAR_COLORS.length];
-            state.me.emoji = nextEmoji;
-            state.me.color = nextColor;
-            document.getElementById('lobby-avatar-emoji').textContent = nextEmoji;
-            document.getElementById('lobby-avatar-btn').style.backgroundColor = nextColor;
+        Object.keys(peerConnections).forEach(closePeerConnection);
+
+        activeVoiceChannel = channelName;
+        members[myId].voiceChannel = channelName;
+        document.getElementById('voice-status-bar').classList.remove('hidden');
+        document.getElementById('active-voice-name').textContent = channelName;
+
+        publishSignal({ type: 'heartbeat', member: members[myId] });
+        renderMembers();
+        playBeep(820, 0.08);
+
+        Object.values(members).forEach(m => {
+          if (m.id !== myId && m.voiceChannel === channelName && myId < m.id) {
+            initiateWebRTCCall(m.id);
+          }
+        });
+        showToast(`${channelName} ses odasına bağlandın!`);
+      } catch (err) {
+        showToast('Mikrofon izni verilmedi!', true);
+      }
+    }
+
+    function leaveVoiceChannel() {
+      activeVoiceChannel = null;
+      isSpeaking = false;
+      if (members[myId]) {
+        members[myId].voiceChannel = null;
+        members[myId].speaking = false;
+      }
+      Object.keys(peerConnections).forEach(closePeerConnection);
+      document.getElementById('voice-status-bar').classList.add('hidden');
+      publishSignal({ type: 'heartbeat', member: members[myId] });
+      renderMembers();
+    }
+
+    function createPeerConnection(targetId) {
+      if (peerConnections[targetId]) return peerConnections[targetId];
+      const pc = new RTCPeerConnection(ICE_SERVERS);
+      peerConnections[targetId] = pc;
+
+      if (localStream) {
+        localStream.getTracks().forEach(track => pc.addTrack(track, localStream));
+      }
+
+      pc.onicecandidate = (event) => {
+        if (event.candidate) {
+          publishSignal({ type: 'rtc_ice', targetId, candidate: event.candidate });
         }
+      };
 
-        function saveLobbyProfile() {
-            const inputName = document.getElementById('lobby-username').value.trim();
-            if (inputName) state.me.name = inputName;
-            localStorage.setItem('blah_username', state.me.name);
-            localStorage.setItem('blah_emoji', state.me.emoji);
-            localStorage.setItem('blah_color', state.me.color);
+      pc.ontrack = (event) => {
+        let audioEl = document.getElementById(`audio_${targetId}`);
+        if (!audioEl) {
+          audioEl = document.createElement('audio');
+          audioEl.id = `audio_${targetId}`;
+          audioEl.autoplay = true;
+          document.getElementById('remote-audios').appendChild(audioEl);
         }
+        audioEl.srcObject = event.streams[0];
+        audioEl.muted = isDeafened;
+      };
 
-        function setLobbyLoading(isLoading, text = '') {
-            const statusEl = document.getElementById('lobby-status');
-            const textEl = document.getElementById('lobby-status-text');
-            if (isLoading) {
-                statusEl.classList.remove('hidden');
-                textEl.textContent = text;
-            } else {
-                statusEl.classList.add('hidden');
+      pc.onconnectionstatechange = () => {
+        if (['disconnected', 'failed', 'closed'].includes(pc.connectionState)) {
+          closePeerConnection(targetId);
+        }
+      };
+
+      return pc;
+    }
+
+    async function initiateWebRTCCall(targetId) {
+      const pc = createPeerConnection(targetId);
+      const offer = await pc.createOffer();
+      await pc.setLocalDescription(offer);
+      publishSignal({ type: 'rtc_offer', targetId, sdp: pc.localDescription });
+    }
+
+    async function handleRTCOffer(senderId, sdp) {
+      if (!activeVoiceChannel) return;
+      const pc = createPeerConnection(senderId);
+      await pc.setRemoteDescription(new RTCSessionDescription(sdp));
+      const answer = await pc.createAnswer();
+      await pc.setLocalDescription(answer);
+      publishSignal({ type: 'rtc_answer', targetId: senderId, sdp: pc.localDescription });
+    }
+
+    function closePeerConnection(peerId) {
+      if (peerConnections[peerId]) {
+        peerConnections[peerId].close();
+        delete peerConnections[peerId];
+      }
+      const audioEl = document.getElementById(`audio_${peerId}`);
+      if (audioEl) audioEl.remove();
+    }
+
+    function setupVoiceActivityDetection(stream) {
+      try {
+        audioContext = new (window.AudioContext || window.webkitAudioContext)();
+        const source = audioContext.createMediaStreamSource(stream);
+        const analyser = audioContext.createAnalyser();
+        analyser.fftSize = 256;
+        source.connect(analyser);
+        const dataArray = new Uint8Array(analyser.frequencyBinCount);
+
+        setInterval(() => {
+          if (!activeVoiceChannel || isMuted) {
+            if (isSpeaking) {
+              isSpeaking = false;
+              members[myId].speaking = false;
+              renderMembers();
             }
-        }
-
-        /* ==========================================================================
-           P2P (PEERJS) ODA OLUŞTURMA (HOST) & KATILMA (PEER)
-           ========================================================================== */
-        function generateRoomCode() {
-            const num = Math.floor(1000 + Math.random() * 9000);
-            return `BLAH-${num}`;
-        }
-
-        // 1. KURUCU (HOST) OLARAK BAŞLAT
-        function startAsHost() {
-            saveLobbyProfile();
-            const code = generateRoomCode();
-            state.roomCode = code;
-            state.mode = 'host';
-            state.me.role = 'host';
-
-            setLobbyLoading(true, `${code} odası P2P ağında oluşturuluyor...`);
-
-            try {
-                const peer = new Peer(code, { debug: 1 });
-                state.peer = peer;
-
-                peer.on('open', (id) => {
-                    state.me.id = id;
-                    state.members[id] = { ...state.me };
-                    enterMainApp();
-                    addSystemMessage('genel-sohbet', `🎉 Oda oluşturuldu! Oda Kodun: **${code}**. Sağ üstteki koda tıklayıp 30 arkadaşını davet edebilirsin.`);
-                    showToast(`Oda hazır: ${code}`, 'success');
-                });
-
-                // Yeni bir arkadaş bağlandığında (Host tarafı)
-                peer.on('connection', (conn) => {
-                    setupHostConnection(conn);
-                });
-
-                // Sesli arama geldiğinde
-                peer.on('call', (call) => {
-                    handleIncomingVoiceCall(call);
-                });
-
-                peer.on('error', (err) => {
-                    console.error('PeerJS Host Hatası:', err);
-                    setLobbyLoading(false);
-                    showToast('Bağlantı hatası oluştu, tekrar deneniyor...', 'error');
-                });
-            } catch (e) {
-                setLobbyLoading(false);
-                showToast('PeerJS başlatılamadı. İnternet bağlantını kontrol et.', 'error');
-            }
-        }
-
-        // Host: Bağlanan Peer'ı yönet ve tüm odaya yayın (relay) yap
-        function setupHostConnection(conn) {
-            conn.on('open', () => {
-                state.connections.set(conn.peer, conn);
-            });
-
-            conn.on('data', (packet) => {
-                handlePacketAsHost(conn, packet);
-            });
-
-            conn.on('close', () => {
-                const leavingUser = state.members[conn.peer];
-                state.connections.delete(conn.peer);
-                delete state.members[conn.peer];
-
-                if (leavingUser) {
-                    addSystemMessage('genel-sohbet', `👋 **${leavingUser.name}** odadan ayrıldı.`);
-                    broadcastFromHost({
-                        type: 'USER_LEFT',
-                        peerId: conn.peer,
-                        userName: leavingUser.name
-                    });
-                }
-                renderAll();
-            });
-        }
-
-        function handlePacketAsHost(senderConn, packet) {
-            switch (packet.type) {
-                case 'HELLO':
-                    // Yeni katılan kullanıcı bilgilerini kaydet
-                    const newUser = { ...packet.user, id: senderConn.peer, role: 'member' };
-                    state.members[senderConn.peer] = newUser;
-
-                    // Yeni kullanıcıya mevcut tüm oda durumunu (üyeler, kanallar, geçmiş mesajlar) gönder
-                    senderConn.send({
-                        type: 'SYNC_STATE',
-                        members: state.members,
-                        channels: state.channels,
-                        messages: state.messages
-                    });
-
-                    // Diğer tüm üyelere yeni kişinin katıldığını duyur
-                    addSystemMessage('genel-sohbet', `🚀 **${newUser.name}** odaya katıldı! Hoş geldin!`);
-                    broadcastFromHost({
-                        type: 'USER_JOINED',
-                        user: newUser
-                    }, senderConn.peer);
-
-                    renderAll();
-                    break;
-
-                case 'CHAT_MESSAGE':
-                    appendMessage(packet.channelId, packet.message);
-                    broadcastFromHost(packet, senderConn.peer);
-                    break;
-
-                case 'REACTION':
-                    toggleReactionLocal(packet.channelId, packet.messageId, packet.emoji, packet.userId);
-                    broadcastFromHost(packet, senderConn.peer);
-                    break;
-
-                case 'POLL_VOTE':
-                    applyPollVoteLocal(packet.channelId, packet.messageId, packet.optionIndex, packet.userId);
-                    broadcastFromHost(packet, senderConn.peer);
-                    break;
-
-                case 'TYPING':
-                    setTypingUser(packet.userId, packet.userName, packet.channelId);
-                    broadcastFromHost(packet, senderConn.peer);
-                    break;
-
-                case 'PROFILE_UPDATE':
-                    if (state.members[senderConn.peer]) {
-                        state.members[senderConn.peer] = { ...state.members[senderConn.peer], ...packet.updates };
-                        renderAll();
-                        broadcastFromHost(packet, senderConn.peer);
-                    }
-                    break;
-
-                case 'CHANNEL_CREATED':
-                    if (!state.channels.find(c => c.id === packet.channel.id)) {
-                        state.channels.push(packet.channel);
-                        state.messages[packet.channel.id] = [];
-                        renderChannels();
-                        broadcastFromHost(packet, senderConn.peer);
-                    }
-                    break;
-            }
-        }
-
-        // Host'tan bağlı tüm arkadaşlara paket dağıt (Star-Topology Mesh Relay)
-        function broadcastFromHost(packet, excludePeerId = null) {
-            state.connections.forEach((conn, peerId) => {
-                if (peerId !== excludePeerId && conn.open) {
-                    conn.send(packet);
-                }
-            });
-        }
-
-        // 2. MEVCUT ODAYA KATIL (PEER)
-        function joinExistingRoom() {
-            const rawCode = document.getElementById('lobby-room-code').value.trim().toUpperCase();
-            if (!rawCode) {
-                showToast('Lütfen arkadaşından aldığın Oda Kodunu gir!', 'error');
-                return;
-            }
-
-            saveLobbyProfile();
-            state.roomCode = rawCode;
-            state.mode = 'peer';
-            state.me.role = 'member';
-
-            setLobbyLoading(true, `${rawCode} odasına bağlanılıyor...`);
-
-            const peer = new Peer(undefined, { debug: 1 });
-            state.peer = peer;
-
-            peer.on('open', (myId) => {
-                state.me.id = myId;
-                const conn = peer.connect(rawCode, { reliable: true });
-
-                conn.on('open', () => {
-                    state.connections.set(rawCode, conn);
-                    // Host'a kendimizi tanıtalım
-                    conn.send({
-                        type: 'HELLO',
-                        user: state.me
-                    });
-                });
-
-                conn.on('data', (packet) => {
-                    handlePacketAsPeer(packet);
-                });
-
-                conn.on('close', () => {
-                    showToast('Oda kurucusu ile bağlantı kesildi!', 'error');
-                    addSystemMessage(state.activeChannelId, '⚠️ Oda kurucusu bağlantıyı kapattı.');
-                });
-
-                // Zaman aşımı kontrolü (8 saniye içinde bağlanamazsa uyar)
-                setTimeout(() => {
-                    if (!conn.open) {
-                        setLobbyLoading(false);
-                        showToast('Oda bulunamadı! Kodun doğru olduğundan ve kurucunun çevrimiçi olduğundan emin ol.', 'error');
-                    }
-                }, 8000);
-            });
-
-            peer.on('call', (call) => {
-                handleIncomingVoiceCall(call);
-            });
-
-            peer.on('error', (err) => {
-                console.error('PeerJS Katılım Hatası:', err);
-                setLobbyLoading(false);
-                showToast('Odaya bağlanılamadı. Oda kodunu kontrol et.', 'error');
-            });
-        }
-
-        function handlePacketAsPeer(packet) {
-            switch (packet.type) {
-                case 'SYNC_STATE':
-                    state.members = packet.members;
-                    state.channels = packet.channels;
-                    state.messages = packet.messages;
-                    enterMainApp();
-                    showToast(`${state.roomCode} odasına başarıyla katıldın!`, 'success');
-                    break;
-
-                case 'USER_JOINED':
-                    state.members[packet.user.id] = packet.user;
-                    addSystemMessage('genel-sohbet', `🚀 **${packet.user.name}** odaya katıldı!`);
-                    renderAll();
-                    break;
-
-                case 'USER_LEFT':
-                    delete state.members[packet.peerId];
-                    addSystemMessage('genel-sohbet', `👋 **${packet.userName}** odadan ayrıldı.`);
-                    renderAll();
-                    break;
-
-                case 'CHAT_MESSAGE':
-                    appendMessage(packet.channelId, packet.message);
-                    break;
-
-                case 'REACTION':
-                    toggleReactionLocal(packet.channelId, packet.messageId, packet.emoji, packet.userId);
-                    break;
-
-                case 'POLL_VOTE':
-                    applyPollVoteLocal(packet.channelId, packet.messageId, packet.optionIndex, packet.userId);
-                    break;
-
-                case 'TYPING':
-                    setTypingUser(packet.userId, packet.userName, packet.channelId);
-                    break;
-
-                case 'PROFILE_UPDATE':
-                    if (state.members[packet.userId]) {
-                        state.members[packet.userId] = { ...state.members[packet.userId], ...packet.updates };
-                        renderAll();
-                    }
-                    break;
-
-                case 'CHANNEL_CREATED':
-                    if (!state.channels.find(c => c.id === packet.channel.id)) {
-                        state.channels.push(packet.channel);
-                        state.messages[packet.channel.id] = [];
-                        renderChannels();
-                    }
-                    break;
-            }
-        }
-
-        // Merkezi Veri Gönderici (Host ise herkese yayar, Peer ise Host'a iletir)
-        function sendNetworkPacket(packet) {
-            if (state.mode === 'demo') return;
-
-            if (state.mode === 'host') {
-                broadcastFromHost(packet);
-            } else if (state.mode === 'peer') {
-                const hostConn = state.connections.get(state.roomCode);
-                if (hostConn && hostConn.open) {
-                    hostConn.send(packet);
-                }
-            }
-        }
-
-        /* ==========================================================================
-           3. TEK BAŞINA / DEMO MODU (SİMÜLE EDİLMİŞ ARKADAŞ GRUBU)
-           ========================================================================== */
-        function startDemoMode() {
-            saveLobbyProfile();
-            state.mode = 'demo';
-            state.roomCode = 'BLAH-DEMO';
-            state.me.role = 'host';
-            state.members[state.me.id] = { ...state.me };
-
-            // 8 adet gerçekçi Türk arkadaş botu ekle (30 kişilik ortam hissi için)
-            const demoFriends = [
-                { id: 'bot-1', name: 'Kaan', emoji: '🐺', color: '#23a55a', status: 'online', customStatus: 'Valorant dereceli bekliyor 🎮', role: 'member', voiceChannelId: 'vc-oyun', isSpeaking: true },
-                { id: 'bot-2', name: 'Zeynep', emoji: '🦄', color: '#eb459e', status: 'online', customStatus: 'Spotify dinliyor 🎧', role: 'member', voiceChannelId: 'vc-genel', isSpeaking: false },
-                { id: 'bot-3', name: 'Emre', emoji: '🤖', color: '#00a8fc', status: 'online', customStatus: 'CS2 Mirage', role: 'member', voiceChannelId: 'vc-oyun', isSpeaking: false },
-                { id: 'bot-4', name: 'Elif', emoji: '🐼', color: '#f0b232', status: 'idle', customStatus: 'Kahve almaya gitti ☕', role: 'member', voiceChannelId: null, isSpeaking: false },
-                { id: 'bot-5', name: 'Burak', emoji: '🦖', color: '#e67e22', status: 'dnd', customStatus: 'Kod yazıyor, rahatsız etmeyin', role: 'member', voiceChannelId: null, isSpeaking: false },
-                { id: 'bot-6', name: 'Selin', emoji: '🦉', color: '#9b59b6', status: 'online', customStatus: 'BLAH Chat harika olmuş!', role: 'member', voiceChannelId: 'vc-genel', isSpeaking: true },
-                { id: 'bot-7', name: 'Mertcan', emoji: '🦈', color: '#f23f43', status: 'online', customStatus: 'Akşam halı saha var mı?', role: 'member', voiceChannelId: null, isSpeaking: false },
-                { id: 'bot-8', name: 'Deniz', emoji: '🐧', color: '#5865f2', status: 'offline', customStatus: '', role: 'member', voiceChannelId: null, isSpeaking: false }
-            ];
-
-            demoFriends.forEach(f => state.members[f.id] = f);
-
-            // Örnek başlangıç sohbet mesajları
-            const now = Date.now();
-            state.messages['genel-sohbet'] = [
-                {
-                    id: 'm-1', userId: 'bot-1', userName: 'Kaan', userEmoji: '🐺', userColor: '#23a55a',
-                    text: 'Beyler bayanlar selam! BLAH Chat odasını kurduk, herkes buraya toplansın 🔥',
-                    timestamp: now - 1000 * 60 * 14, reactions: { '🔥': ['bot-2', 'bot-3'], '👍': ['bot-6'] }
-                },
-                {
-                    id: 'm-2', userId: 'bot-2', userName: 'Zeynep', userEmoji: '🦄', userColor: '#eb459e',
-                    text: 'Arayüz efsane olmuş ya, sesli kanala geçtim bile bekliyorum sizi!',
-                    timestamp: now - 1000 * 60 * 11, reactions: { '❤️': ['bot-1'] }
-                },
-                {
-                    id: 'm-3', userId: 'bot-7', userName: 'Mertcan', userEmoji: '🦈', userColor: '#f23f43',
-                    text: 'Akşam 22:00 gibi 5v5 özel oyun atalım mı? Kimler müsait?',
-                    timestamp: now - 1000 * 60 * 4, reactions: { '🎮': ['bot-1', 'bot-3', 'bot-6'] }
-                }
-            ];
-
-            enterMainApp();
-            showToast('Önizleme Modu açıldı! Mesaj yazabilir veya sesli kanalları test edebilirsin.', 'info');
-
-            // Demo modunda periyodik konuşma animasyonu ve canlı cevap simülasyonu
-            setInterval(() => {
-                if (state.mode !== 'demo') return;
-                const bots = ['bot-1', 'bot-2', 'bot-6'];
-                const randomBot = bots[Math.floor(Math.random() * bots.length)];
-                if (state.members[randomBot]) {
-                    state.members[randomBot].isSpeaking = !state.members[randomBot].isSpeaking;
-                    renderVoiceChannels();
-                }
-            }, 2200);
-        }
-
-        function triggerDemoReply(userText) {
-            if (state.mode !== 'demo') return;
-            const replies = [
-                { bot: 'bot-1', text: 'Kesinlikle katılıyorum, sesliye gelsene!' },
-                { bot: 'bot-2', text: 'Hahaha çok iyiymiş 😂' },
-                { bot: 'bot-6', text: 'Hemen geliyorum, 2 dakikaya oyundayım!' },
-                { bot: 'bot-3', text: 'Biri /zar atsın da kim kurucu olacak seçelim 🎲' }
-            ];
-            const pick = replies[Math.floor(Math.random() * replies.length)];
-            const botUser = state.members[pick.bot];
-            if (!botUser) return;
-
-            setTimeout(() => {
-                setTypingUser(botUser.id, botUser.name, state.activeChannelId);
-            }, 600);
-
-            setTimeout(() => {
-                delete state.typingUsers[botUser.id];
-                renderTypingIndicator();
-                const msg = {
-                    id: 'msg-' + Date.now(),
-                    userId: botUser.id,
-                    userName: botUser.name,
-                    userEmoji: botUser.emoji,
-                    userColor: botUser.color,
-                    text: pick.text,
-                    timestamp: Date.now(),
-                    reactions: {}
-                };
-                appendMessage(state.activeChannelId, msg);
-            }, 2100);
-        }
-
-        /* ==========================================================================
-           ANA UYGULAMAYA GEÇİŞ VE RENDER FONKSİYONLARI
-           ========================================================================== */
-        function enterMainApp() {
-            document.getElementById('lobby-modal').classList.add('hidden');
-            document.getElementById('header-room-code').textContent = state.roomCode;
-            document.getElementById('role-badge').textContent = state.mode === 'host' ? 'KURUCU' : (state.mode === 'demo' ? 'DEMO' : 'P2P');
-
-            updateSelfPanelUI();
-            renderAll();
-        }
-
-        function renderAll() {
-            renderChannels();
-            renderVoiceChannels();
-            renderMessages();
-            renderMemberList();
-            updateOnlineCounters();
-        }
-
-        function updateOnlineCounters() {
-            const membersArr = Object.values(state.members);
-            const onlineCount = membersArr.filter(m => m.status !== 'offline').length;
-            document.getElementById('online-counter-badge').textContent = `${onlineCount}/30`;
-            document.getElementById('member-sidebar-count').textContent = `${onlineCount} / 30 Aktif`;
-        }
-
-        function updateSelfPanelUI() {
-            const avatarEl = document.getElementById('self-panel-avatar');
-            avatarEl.textContent = state.me.emoji;
-            avatarEl.style.backgroundColor = state.me.color;
-            document.getElementById('self-panel-name').textContent = state.me.name;
-
-            const statusLabels = { online: 'Çevrimiçi', idle: 'Boşta', dnd: 'Rahatsız Etmeyin' };
-            const statusColors = { online: 'bg-discord-green', idle: 'bg-discord-yellow', dnd: 'bg-discord-red' };
-
-            document.getElementById('self-panel-sub').textContent = state.me.customStatus || statusLabels[state.me.status];
-            const dot = document.getElementById('self-panel-status-dot');
-            dot.className = `absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-[#232428] ${statusColors[state.me.status]}`;
-        }
-
-        /* ==========================================================================
-           KANAL YÖNETİMİ (METİN & SESLİ KANALLAR)
-           ========================================================================== */
-        function renderChannels() {
-            const listEl = document.getElementById('text-channel-list');
-            listEl.innerHTML = '';
-
-            state.channels.forEach(ch => {
-                const isActive = ch.id === state.activeChannelId;
-                const btn = document.createElement('button');
-                btn.onclick = () => switchChannel(ch.id);
-                btn.className = `w-full flex items-center gap-2 px-2.5 py-1.5 rounded-lg text-sm font-medium transition cursor-pointer ${
-                    isActive
-                        ? 'bg-discord-active text-white font-semibold'
-                        : 'text-discord-muted hover:bg-discord-hover hover:text-discord-text'
-                }`;
-                btn.innerHTML = `
-                    <span class="text-discord-muted font-bold text-base leading-none">#</span>
-                    <span class="truncate">${ch.name}</span>
-                `;
-                listEl.appendChild(btn);
-            });
-        }
-
-        function switchChannel(channelId) {
-            state.activeChannelId = channelId;
-            const channel = state.channels.find(c => c.id === channelId);
-            if (channel) {
-                document.getElementById('current-channel-title').textContent = channel.name;
-                document.getElementById('current-channel-topic').textContent = channel.topic || '';
-                document.getElementById('chat-input').placeholder = `#${channel.name} kanalına mesaj gönder...`;
-            }
-            cancelReply();
-            renderChannels();
-            renderMessages();
-            renderTypingIndicator();
-            closeMobileDrawers();
-        }
-
-        function renderVoiceChannels() {
-            const listEl = document.getElementById('voice-channel-list');
-            listEl.innerHTML = '';
-
-            state.voiceChannels.forEach(vc => {
-                const isJoined = state.me.voiceChannelId === vc.id;
-                const usersInVc = Object.values(state.members).filter(m => m.voiceChannelId === vc.id);
-
-                const wrapper = document.createElement('div');
-                wrapper.className = 'space-y-1';
-
-                const btn = document.createElement('button');
-                btn.onclick = () => joinVoiceChannel(vc.id);
-                btn.className = `w-full flex items-center justify-between px-2.5 py-1.5 rounded-lg text-sm font-medium transition cursor-pointer ${
-                    isJoined
-                        ? 'bg-discord-active/80 text-white'
-                        : 'text-discord-muted hover:bg-discord-hover hover:text-discord-text'
-                }`;
-                btn.innerHTML = `
-                    <div class="flex items-center gap-2 truncate">
-                        <i data-lucide="volume-2" class="w-4 h-4 shrink-0 ${isJoined ? 'text-discord-green' : ''}"></i>
-                        <span class="truncate">${vc.name}</span>
-                    </div>
-                    ${usersInVc.length > 0 ? `<span class="text-[11px] bg-discord-darkest px-1.5 py-0.5 rounded text-discord-muted">${usersInVc.length}</span>` : ''}
-                `;
-                wrapper.appendChild(btn);
-
-                // Sesli kanaldaki kullanıcıları altında listele
-                if (usersInVc.length > 0) {
-                    const usersContainer = document.createElement('div');
-                    usersContainer.className = 'pl-6 pr-1 space-y-1';
-                    usersInVc.forEach(u => {
-                        const row = document.createElement('div');
-                        row.className = 'flex items-center justify-between py-1 px-2 rounded-md hover:bg-discord-hover/50';
-                        row.innerHTML = `
-                            <div class="flex items-center gap-2 min-w-0">
-                                <div class="w-6 h-6 rounded-full flex items-center justify-center text-xs shrink-0 transition-all ${u.isSpeaking && !u.isMuted ? 'speaking-ring' : ''}"
-                                     style="background-color: ${u.color}">
-                                    ${u.emoji}
-                                </div>
-                                <span class="text-xs font-medium truncate ${u.isSpeaking && !u.isMuted ? 'text-white font-semibold' : 'text-discord-muted'}">${u.name}</span>
-                            </div>
-                            <div class="flex items-center gap-1 text-discord-red">
-                                ${u.isMuted ? '<i data-lucide="mic-off" class="w-3 h-3"></i>' : ''}
-                                ${u.isDeafened ? '<i data-lucide="volume-x" class="w-3 h-3"></i>' : ''}
-                            </div>
-                        `;
-                        usersContainer.appendChild(row);
-                    });
-                    wrapper.appendChild(usersContainer);
-                }
-
-                listEl.appendChild(wrapper);
-            });
-
-            lucide.createIcons();
-        }
-
-        /* ==========================================================================
-           WEBRTC SESLİ SOHBET & MİKROFON YÖNETİMİ
-           ========================================================================== */
-        async function joinVoiceChannel(vcId) {
-            if (state.me.voiceChannelId === vcId) return;
-
-            // Mikrofon erişimi iste (İzin verilmezse sessiz dinleyici olarak katıl)
-            if (!state.localStream) {
-                try {
-                    state.localStream = await navigator.mediaDevices.getUserMedia({ audio: true, video: false });
-                    setupAudioLevelDetector(state.localStream);
-                } catch (err) {
-                    console.warn('Mikrofon erişimi alınamadı, dinleyici modunda katılınıyor:', err);
-                    state.isMuted = true;
-                    state.me.isMuted = true;
-                    updateMuteIcons();
-                    showToast('Mikrofon izni verilmedi; sesli kanala dinleyici olarak katıldın.', 'info');
-                }
-            }
-
-            state.me.voiceChannelId = vcId;
-            state.members[state.me.id] = { ...state.me };
-
-            // Alt Ses Bağlantısı Panelini Aç
-            const vcObj = state.voiceChannels.find(v => v.id === vcId);
-            document.getElementById('voice-status-panel').classList.remove('hidden');
-            document.getElementById('active-voice-channel-name').textContent = `${vcObj ? vcObj.name : 'Sesli Kanal'} / BLAH Chat`;
-
-            // Odadaki diğer sesli kullanıcılarla WebRTC ses bağlantısı kur
-            if (state.peer && state.localStream) {
-                Object.values(state.members).forEach(member => {
-                    if (member.id !== state.me.id && member.voiceChannelId === vcId && !member.id.startsWith('bot-')) {
-                        const call = state.peer.call(member.id, state.localStream);
-                        if (call) setupMediaCallEvents(call);
-                    }
-                });
-            }
-
-            syncProfileUpdate({ voiceChannelId: vcId, isMuted: state.me.isMuted, isDeafened: state.me.isDeafened });
-            renderVoiceChannels();
-            renderMemberList();
-            showToast(`🔊 ${vcObj.name} kanalına bağlandın!`, 'success');
-        }
-
-        function leaveVoiceChannel() {
-            state.me.voiceChannelId = null;
-            state.me.isSpeaking = false;
-            state.members[state.me.id] = { ...state.me };
-
-            // Aktif WebRTC ses çağrılarını kapat
-            state.mediaCalls.forEach(call => call.close());
-            state.mediaCalls.clear();
-
-            document.getElementById('voice-status-panel').classList.add('hidden');
-            syncProfileUpdate({ voiceChannelId: null, isSpeaking: false });
-            renderVoiceChannels();
-            renderMemberList();
-            showToast('Sesli kanaldan ayrıldın.', 'info');
-        }
-
-        function handleIncomingVoiceCall(call) {
-            if (state.localStream) {
-                call.answer(state.localStream);
-            } else {
-                call.answer(); // Dinleyici olarak cevapla
-            }
-            setupMediaCallEvents(call);
-        }
-
-        function setupMediaCallEvents(call) {
-            state.mediaCalls.set(call.peer, call);
-            call.on('stream', (remoteStream) => {
-                // Uzak ses akışı için gizli audio elementi oluştur
-                let audioEl = document.getElementById(`audio-${call.peer}`);
-                if (!audioEl) {
-                    audioEl = document.createElement('audio');
-                    audioEl.id = `audio-${call.peer}`;
-                    audioEl.autoplay = true;
-                    document.body.appendChild(audioEl);
-                }
-                audioEl.srcObject = remoteStream;
-                audioEl.muted = state.isDeafened;
-            });
-
-            call.on('close', () => {
-                state.mediaCalls.delete(call.peer);
-                const audioEl = document.getElementById(`audio-${call.peer}`);
-                if (audioEl) audioEl.remove();
-            });
-        }
-
-        // Mikrofon Ses Seviyesi Algılayıcı (Avatar etrafında yeşil halka yakar)
-        function setupAudioLevelDetector(stream) {
-            try {
-                const audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-                const source = audioCtx.createMediaStreamSource(stream);
-                const analyser = audioCtx.createAnalyser();
-                analyser.fftSize = 256;
-                source.connect(analyser);
-
-                const dataArray = new Uint8Array(analyser.frequencyBinCount);
-                let lastSpeakingState = false;
-
-                setInterval(() => {
-                    if (!state.me.voiceChannelId || state.isMuted) {
-                        if (lastSpeakingState) {
-                            lastSpeakingState = false;
-                            state.me.isSpeaking = false;
-                            state.members[state.me.id].isSpeaking = false;
-                            renderVoiceChannels();
-                        }
-                        return;
-                    }
-                    analyser.getByteFrequencyData(dataArray);
-                    const avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
-                    const speakingNow = avg > 18;
-
-                    if (speakingNow !== lastSpeakingState) {
-                        lastSpeakingState = speakingNow;
-                        state.me.isSpeaking = speakingNow;
-                        state.members[state.me.id].isSpeaking = speakingNow;
-                        renderVoiceChannels();
-                        syncProfileUpdate({ isSpeaking: speakingNow });
-                    }
-                }, 180);
-            } catch (e) {
-                console.warn('AudioContext başlatılamadı:', e);
-            }
-        }
-
-        function toggleMute() {
-            state.isMuted = !state.isMuted;
-            state.me.isMuted = state.isMuted;
-            if (state.localStream) {
-                state.localStream.getAudioTracks().forEach(track => track.enabled = !state.isMuted);
-            }
-            if (state.members[state.me.id]) state.members[state.me.id].isMuted = state.isMuted;
-            updateMuteIcons();
-            renderVoiceChannels();
-            syncProfileUpdate({ isMuted: state.isMuted });
-        }
-
-        function toggleDeafen() {
-            state.isDeafened = !state.isDeafened;
-            state.me.isDeafened = state.isDeafened;
-            if (state.isDeafened && !state.isMuted) {
-                state.isMuted = true;
-                state.me.isMuted = true;
-                if (state.localStream) state.localStream.getAudioTracks().forEach(t => t.enabled = false);
-            }
-            // Tüm uzak ses akışlarını sustur/aç
-            document.querySelectorAll('audio').forEach(el => el.muted = state.isDeafened);
-            if (state.members[state.me.id]) {
-                state.members[state.me.id].isDeafened = state.isDeafened;
-                state.members[state.me.id].isMuted = state.isMuted;
-            }
-            updateMuteIcons();
-            renderVoiceChannels();
-            syncProfileUpdate({ isDeafened: state.isDeafened, isMuted: state.isMuted });
-        }
-
-        function updateMuteIcons() {
-            const micBtn = document.getElementById('btn-toggle-mute');
-            const deafBtn = document.getElementById('btn-toggle-deafen');
-
-            micBtn.innerHTML = state.isMuted
-                ? '<i data-lucide="mic-off" class="w-4 h-4 text-discord-red"></i>'
-                : '<i data-lucide="mic" class="w-4 h-4"></i>';
-
-            deafBtn.innerHTML = state.isDeafened
-                ? '<i data-lucide="volume-x" class="w-4 h-4 text-discord-red"></i>'
-                : '<i data-lucide="headphones" class="w-4 h-4"></i>';
-
-            lucide.createIcons();
-        }
-
-        /* ==========================================================================
-           MESAJLAŞMA, TEPKİLER, ANKETLER VE SOHBET AKIŞI
-           ========================================================================== */
-        function setupInputListeners() {
-            const input = document.getElementById('chat-input');
-            let lastTypingSent = 0;
-
-            input.addEventListener('keydown', (e) => {
-                if (e.key === 'Enter' && !e.shiftKey) {
-                    e.preventDefault();
-                    handleSendMessage();
-                } else {
-                    const now = Date.now();
-                    if (now - lastTypingSent > 2000) {
-                        lastTypingSent = now;
-                        sendNetworkPacket({
-                            type: 'TYPING',
-                            userId: state.me.id,
-                            userName: state.me.name,
-                            channelId: state.activeChannelId
-                        });
-                    }
-                }
-            });
-        }
-
-        function handleSendMessage() {
-            const input = document.getElementById('chat-input');
-            const rawText = input.value.trim();
-            if (!rawText) return;
-
-            input.value = '';
-
-            // Özel Komut: /zar
-            if (rawText.toLowerCase() === '/zar') {
-                sendQuickDice();
-                return;
-            }
-
-            // Resim URL'si algılama
-            const isImageUrl = /^https?:\/\/.*\.(jpeg|jpg|gif|png|webp)(\?.*)?$/i.test(rawText);
-
-            const msgObj = {
-                id: 'msg-' + Date.now() + '-' + Math.random().toString(36).substring(2, 6),
-                userId: state.me.id,
-                userName: state.me.name,
-                userEmoji: state.me.emoji,
-                userColor: state.me.color,
-                text: rawText,
-                imageUrl: isImageUrl ? rawText : null,
-                replyTo: state.replyingTo ? { ...state.replyingTo } : null,
-                timestamp: Date.now(),
-                reactions: {}
-            };
-
-            cancelReply();
-            appendMessage(state.activeChannelId, msgObj);
-
-            sendNetworkPacket({
-                type: 'CHAT_MESSAGE',
-                channelId: state.activeChannelId,
-                message: msgObj
-            });
-
-            if (state.mode === 'demo') {
-                triggerDemoReply(rawText);
-            }
-        }
-
-        function sendQuickDice() {
-            const roll = Math.floor(1 + Math.random() * 100);
-            const msgObj = {
-                id: 'msg-' + Date.now(),
-                userId: state.me.id,
-                userName: state.me.name,
-                userEmoji: state.me.emoji,
-                userColor: state.me.color,
-                text: `🎲 **${state.me.name}** zar attı ve **${roll}** getirdi! (1-100)`,
-                isSpecial: true,
-                timestamp: Date.now(),
-                reactions: { '🎲': [state.me.id] }
-            };
-            appendMessage(state.activeChannelId, msgObj);
-            sendNetworkPacket({
-                type: 'CHAT_MESSAGE',
-                channelId: state.activeChannelId,
-                message: msgObj
-            });
-        }
-
-        function appendMessage(channelId, msgObj) {
-            if (!state.messages[channelId]) state.messages[channelId] = [];
-            state.messages[channelId].push(msgObj);
-            if (channelId === state.activeChannelId) {
-                renderMessages(true);
-            }
-        }
-
-        function addSystemMessage(channelId, text) {
-            const sysMsg = {
-                id: 'sys-' + Date.now() + Math.random(),
-                isSystem: true,
-                text: text,
-                timestamp: Date.now()
-            };
-            appendMessage(channelId, sysMsg);
-        }
-
-        function renderMessages(scrollToBottom = true) {
-            const container = document.getElementById('messages-container');
-            const channel = state.channels.find(c => c.id === state.activeChannelId);
-            const msgs = state.messages[state.activeChannelId] || [];
-
-            let html = `
-                <!-- Kanal Başlangıç Karşılaması -->
-                <div class="pt-4 pb-6 border-b border-white/5 mb-4">
-                    <div class="w-14 h-14 rounded-full bg-discord-active flex items-center justify-center text-3xl font-bold text-white mb-3">
-                        #
-                    </div>
-                    <h2 class="font-display text-2xl font-extrabold text-white">#${channel ? channel.name : ''} kanalına hoş geldin!</h2>
-                    <p class="text-sm text-discord-muted mt-1">${channel ? channel.topic : 'Bu kanalın başlangıcı burası.'}</p>
-                </div>
-            `;
-
-            msgs.forEach((msg, index) => {
-                // Sistem Bildirimi Mesajı
-                if (msg.isSystem) {
-                    html += `
-                        <div class="flex items-center gap-2 py-1.5 px-2 text-xs text-discord-muted msg-enter">
-                            <i data-lucide="sparkles" class="w-4 h-4 text-discord-green shrink-0"></i>
-                            <span>${formatRichText(msg.text)}</span>
-                            <span class="text-[10px] opacity-60">${formatTime(msg.timestamp)}</span>
-                        </div>
-                    `;
-                    return;
-                }
-
-                // Önceki mesaj aynı kişiden ve 3 dakika içindeyse grupla (Discord tarzı kompakt görünüm)
-                const prevMsg = index > 0 ? msgs[index - 1] : null;
-                const isGrouped = prevMsg && !prevMsg.isSystem && prevMsg.userId === msg.userId && (msg.timestamp - prevMsg.timestamp < 180000) && !msg.replyTo;
-
-                // Yanıt önizlemesi varsa
-                const replyHtml = msg.replyTo ? `
-                    <div class="flex items-center gap-1.5 text-xs text-discord-muted mb-1 ml-11 opacity-85">
-                        <div class="w-5 h-3 border-l-2 border-t-2 border-discord-muted/40 rounded-tl-md -mb-1"></div>
-                        <span class="font-semibold text-white/90">@${escapeHtml(msg.replyTo.userName)}</span>
-                        <span class="truncate max-w-xs">${escapeHtml(msg.replyTo.text)}</span>
-                    </div>
-                ` : '';
-
-                // Anket kartı varsa
-                const pollHtml = msg.poll ? renderPollCard(msg) : '';
-
-                // Görsel önizleme varsa
-                const imageHtml = msg.imageUrl ? `
-                    <div class="mt-2 max-w-sm">
-                        <img src="${escapeHtml(msg.imageUrl)}" alt="Paylaşılan görsel"
-                             onerror="this.src='https://placehold.co/400x220/2b2d31/949ba4?text=G%C3%B6rsel+Y%C3%BCklenemedi'"
-                             class="rounded-xl max-h-72 object-cover border border-white/10 shadow-md" />
-                    </div>
-                ` : '';
-
-                // Tepkiler (Reactions)
-                const reactionsEntries = Object.entries(msg.reactions || {}).filter(([_, users]) => users.length > 0);
-                const reactionsHtml = reactionsEntries.length > 0 ? `
-                    <div class="flex flex-wrap gap-1.5 mt-1.5">
-                        ${reactionsEntries.map(([emoji, users]) => {
-                            const reactedByMe = users.includes(state.me.id);
-                            return `
-                                <button onclick="toggleReaction('${msg.id}', '${emoji}')"
-                                    class="flex items-center gap-1 px-2 py-0.5 rounded-md text-xs font-medium border transition cursor-pointer ${
-                                        reactedByMe
-                                            ? 'bg-discord-blurple/20 border-discord-blurple text-white'
-                                            : 'bg-discord-darker border-white/5 text-discord-muted hover:border-white/20'
-                                    }">
-                                    <span>${emoji}</span>
-                                    <span>${users.length}</span>
-                                </button>
-                            `;
-                        }).join('')}
-                    </div>
-                ` : '';
-
-                // Hover Hızlı Aksiyon Barı (Tepki ekle & Yanıtla)
-                const actionBarHtml = `
-                    <div class="hidden group-hover:flex items-center gap-0.5 bg-discord-darker border border-white/10 rounded-lg p-0.5 shadow-lg absolute -top-3 right-3 z-10">
-                        ${['👍', '😂', '🔥', '❤️'].map(em => `
-                            <button onclick="toggleReaction('${msg.id}', '${em}')" class="hover:bg-discord-hover p-1 rounded text-xs cursor-pointer">${em}</button>
-                        `).join('')}
-                        <button onclick="startReply('${msg.id}')" title="Yanıtla" class="hover:bg-discord-hover p-1.5 rounded text-discord-muted hover:text-white cursor-pointer">
-                            <i data-lucide="reply" class="w-3.5 h-3.5"></i>
-                        </button>
-                    </div>
-                `;
-
-                if (isGrouped) {
-                    html += `
-                        <div class="group relative flex items-start gap-3.5 px-2 py-0.5 rounded-lg hover:bg-discord-hover/50 transition msg-enter">
-                            ${actionBarHtml}
-                            <span class="w-9 text-[10px] text-discord-muted opacity-0 group-hover:opacity-100 text-right shrink-0 pt-1 select-none">
-                                ${formatTime(msg.timestamp)}
-                            </span>
-                            <div class="flex-1 min-w-0">
-                                <div class="text-sm text-discord-text break-words leading-relaxed">${formatRichText(msg.text)}</div>
-                                ${imageHtml}
-                                ${pollHtml}
-                                ${reactionsHtml}
-                            </div>
-                        </div>
-                    `;
-                } else {
-                    html += `
-                        <div class="group relative pt-2.5 pb-0.5 px-2 rounded-lg hover:bg-discord-hover/50 transition msg-enter">
-                            ${actionBarHtml}
-                            ${replyHtml}
-                            <div class="flex items-start gap-3.5">
-                                <div class="w-9 h-9 rounded-full flex items-center justify-center text-lg shrink-0 shadow-sm mt-0.5"
-                                     style="background-color: ${msg.userColor || '#5865f2'}">
-                                    ${msg.userEmoji || '🦊'}
-                                </div>
-                                <div class="flex-1 min-w-0">
-                                    <div class="flex items-baseline gap-2">
-                                        <span class="font-semibold text-sm text-white hover:underline cursor-pointer">${escapeHtml(msg.userName)}</span>
-                                        <span class="text-[11px] text-discord-muted">${formatTime(msg.timestamp)}</span>
-                                    </div>
-                                    <div class="text-sm text-discord-text break-words leading-relaxed mt-0.5">${formatRichText(msg.text)}</div>
-                                    ${imageHtml}
-                                    ${pollHtml}
-                                    ${reactionsHtml}
-                                </div>
-                            </div>
-                        </div>
-                    `;
-                }
-            });
-
-            container.innerHTML = html;
-            lucide.createIcons();
-
-            if (scrollToBottom) {
-                container.scrollTop = container.scrollHeight;
-            }
-        }
-
-        function renderPollCard(msg) {
-            const totalVotes = msg.poll.options.reduce((sum, opt) => sum + opt.votes.length, 0);
-            return `
-                <div class="mt-2 bg-discord-darker border border-white/10 rounded-xl p-3.5 max-w-sm">
-                    <div class="text-xs font-bold uppercase text-discord-blurple mb-1 flex items-center gap-1.5">
-                        <i data-lucide="bar-chart-2" class="w-3.5 h-3.5"></i>
-                        <span>Topluluk Anketi</span>
-                    </div>
-                    <div class="text-sm font-bold text-white mb-2.5">${escapeHtml(msg.poll.question)}</div>
-                    <div class="space-y-1.5">
-                        ${msg.poll.options.map((opt, idx) => {
-                            const pct = totalVotes > 0 ? Math.round((opt.votes.length / totalVotes) * 100) : 0;
-                            const voted = opt.votes.includes(state.me.id);
-                            return `
-                                <button onclick="votePoll('${msg.id}', ${idx})"
-                                    class="w-full relative overflow-hidden rounded-lg border text-left px-3 py-2 text-xs font-medium transition cursor-pointer ${
-                                        voted ? 'border-discord-blurple bg-discord-blurple/15 text-white' : 'border-white/10 bg-discord-darkest text-discord-text hover:border-white/25'
-                                    }">
-                                    <div class="absolute inset-y-0 left-0 bg-discord-blurple/25 transition-all" style="width: ${pct}%"></div>
-                                    <div class="relative flex justify-between items-center">
-                                        <span>${escapeHtml(opt.label)}</span>
-                                        <span class="font-bold">${opt.votes.length} oy (${pct}%)</span>
-                                    </div>
-                                </button>
-                            `;
-                        }).join('')}
-                    </div>
-                </div>
-            `;
-        }
-
-        function votePoll(messageId, optionIndex) {
-            applyPollVoteLocal(state.activeChannelId, messageId, optionIndex, state.me.id);
-            sendNetworkPacket({
-                type: 'POLL_VOTE',
-                channelId: state.activeChannelId,
-                messageId,
-                optionIndex,
-                userId: state.me.id
-            });
-        }
-
-        function applyPollVoteLocal(channelId, messageId, optionIndex, userId) {
-            const msgs = state.messages[channelId] || [];
-            const msg = msgs.find(m => m.id === messageId);
-            if (!msg || !msg.poll) return;
-
-            msg.poll.options.forEach((opt, idx) => {
-                opt.votes = opt.votes.filter(id => id !== userId);
-                if (idx === optionIndex) opt.votes.push(userId);
-            });
-
-            if (channelId === state.activeChannelId) renderMessages(false);
-        }
-
-        function toggleReaction(messageId, emoji) {
-            toggleReactionLocal(state.activeChannelId, messageId, emoji, state.me.id);
-            sendNetworkPacket({
-                type: 'REACTION',
-                channelId: state.activeChannelId,
-                messageId,
-                emoji,
-                userId: state.me.id
-            });
-        }
-
-        function toggleReactionLocal(channelId, messageId, emoji, userId) {
-            const msgs = state.messages[channelId] || [];
-            const msg = msgs.find(m => m.id === messageId);
-            if (!msg) return;
-
-            if (!msg.reactions) msg.reactions = {};
-            if (!msg.reactions[emoji]) msg.reactions[emoji] = [];
-
-            const idx = msg.reactions[emoji].indexOf(userId);
-            if (idx > -1) {
-                msg.reactions[emoji].splice(idx, 1);
-            } else {
-                msg.reactions[emoji].push(userId);
-            }
-
-            if (channelId === state.activeChannelId) renderMessages(false);
-        }
-
-        function startReply(messageId) {
-            const msgs = state.messages[state.activeChannelId] || [];
-            const msg = msgs.find(m => m.id === messageId);
-            if (!msg) return;
-
-            state.replyingTo = { id: msg.id, userName: msg.userName, text: msg.text };
-            document.getElementById('reply-target-user').textContent = msg.userName;
-            document.getElementById('reply-target-text').textContent = msg.text;
-            document.getElementById('reply-preview-bar').classList.remove('hidden');
-            document.getElementById('chat-input').focus();
-        }
-
-        function cancelReply() {
-            state.replyingTo = null;
-            document.getElementById('reply-preview-bar').classList.add('hidden');
-        }
-
-        function setTypingUser(userId, userName, channelId) {
-            if (userId === state.me.id) return;
-            if (state.typingUsers[userId]?.timeout) clearTimeout(state.typingUsers[userId].timeout);
-
-            state.typingUsers[userId] = {
-                name: userName,
-                channelId,
-                timeout: setTimeout(() => {
-                    delete state.typingUsers[userId];
-                    renderTypingIndicator();
-                }, 3000)
-            };
-            renderTypingIndicator();
-        }
-
-        function renderTypingIndicator() {
-            const el = document.getElementById('typing-indicator');
-            const activeTypers = Object.values(state.typingUsers).filter(t => t.channelId === state.activeChannelId);
-
-            if (activeTypers.length === 0) {
-                el.innerHTML = '';
-            } else if (activeTypers.length === 1) {
-                el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-discord-text animate-bounce"></span> <strong>${escapeHtml(activeTypers[0].name)}</strong> yazıyor...`;
-            } else {
-                el.innerHTML = `<span class="w-1.5 h-1.5 rounded-full bg-discord-text animate-bounce"></span> <strong>${activeTypers.length} kişi</strong> yazıyor...`;
-            }
-        }
-
-        /* ==========================================================================
-           SAĞ ÜYE LİSTESİ (30 KİŞİLİK ARKADAŞ LİSTESİ)
-           ========================================================================== */
-        function renderMemberList() {
-            const container = document.getElementById('member-list-container');
-            const allMembers = Object.values(state.members);
-
-            const hosts = allMembers.filter(m => m.role === 'host' && m.status !== 'offline');
-            const onlines = allMembers.filter(m => m.role !== 'host' && m.status !== 'offline');
-            const offlines = allMembers.filter(m => m.status === 'offline');
-
-            const statusDotColors = {
-                online: 'bg-discord-green',
-                idle: 'bg-discord-yellow',
-                dnd: 'bg-discord-red',
-                offline: 'bg-discord-muted'
-            };
-
-            const renderGroup = (title, list, isOffline = false) => {
-                if (list.length === 0) return '';
-                return `
-                    <div>
-                        <div class="px-2 mb-1.5 text-[11px] font-bold uppercase tracking-wider text-discord-muted">
-                            ${title} — ${list.length}
-                        </div>
-                        <div class="space-y-0.5">
-                            ${list.map(m => {
-                                const vcName = m.voiceChannelId ? state.voiceChannels.find(v => v.id === m.voiceChannelId)?.name : null;
-                                const subText = vcName ? `🔊 ${vcName}` : (m.customStatus || '');
-                                return `
-                                    <div class="flex items-center gap-2.5 px-2 py-1.5 rounded-lg hover:bg-discord-hover transition ${isOffline ? 'opacity-45' : ''}">
-                                        <div class="relative shrink-0">
-                                            <div class="w-8 h-8 rounded-full flex items-center justify-center text-base" style="background-color: ${m.color}">
-                                                ${m.emoji}
-                                            </div>
-                                            <span class="absolute -bottom-0.5 -right-0.5 w-3 h-3 rounded-full border-2 border-discord-darker ${statusDotColors[m.status] || 'bg-discord-green'}"></span>
-                                        </div>
-                                        <div class="min-w-0 flex-1">
-                                            <div class="flex items-center gap-1">
-                                                <span class="text-sm font-medium text-white truncate">${escapeHtml(m.name)}</span>
-                                                ${m.role === 'host' ? '<i data-lucide="crown" class="w-3.5 h-3.5 text-yellow-400 shrink-0" title="Oda Kurucusu"></i>' : ''}
-                                            </div>
-                                            ${subText ? `<div class="text-[11px] truncate ${vcName ? 'text-discord-green font-medium' : 'text-discord-muted'}">${escapeHtml(subText)}</div>` : ''}
-                                        </div>
-                                    </div>
-                                `;
-                            }).join('')}
-                        </div>
-                    </div>
-                `;
-            };
-
-            container.innerHTML =
-                renderGroup('Yönetici / Kurucu', hosts) +
-                renderGroup('Çevrimiçi Arkadaşlar', onlines) +
-                renderGroup('Çevrimdışı', offlines, true);
-
-            lucide.createIcons();
-            updateOnlineCounters();
-        }
-
-        /* ==========================================================================
-           MODALLAR, AYARLAR, HIZLI AKSİYONLAR VE YARDIMCILAR
-           ========================================================================== */
-        function initSettingsUI() {
-            const emojiGrid = document.getElementById('settings-emoji-grid');
-            emojiGrid.innerHTML = AVATAR_EMOJIS.map(em => `
-                <button type="button" onclick="selectSettingsEmoji('${em}')"
-                    class="p-1.5 text-xl rounded-lg hover:bg-discord-hover transition cursor-pointer flex items-center justify-center">
-                    ${em}
-                </button>
-            `).join('');
-
-            const colorGrid = document.getElementById('settings-color-grid');
-            colorGrid.innerHTML = AVATAR_COLORS.map(col => `
-                <button type="button" onclick="selectSettingsColor('${col}')"
-                    class="w-7 h-7 rounded-full border-2 border-white/20 hover:scale-110 transition cursor-pointer"
-                    style="background-color: ${col}">
-                </button>
-            `).join('');
-        }
-
-        let tempSettingsEmoji = null;
-        let tempSettingsColor = null;
-
-        function openSettingsModal() {
-            tempSettingsEmoji = state.me.emoji;
-            tempSettingsColor = state.me.color;
-            document.getElementById('settings-username').value = state.me.name;
-            document.getElementById('settings-status').value = state.me.status;
-            document.getElementById('settings-custom-status').value = state.me.customStatus;
-            document.getElementById('settings-modal').classList.remove('hidden');
-            document.getElementById('settings-modal').classList.add('flex');
-        }
-
-        function closeSettingsModal() {
-            document.getElementById('settings-modal').classList.add('hidden');
-            document.getElementById('settings-modal').classList.remove('flex');
-        }
-
-        function selectSettingsEmoji(em) {
-            tempSettingsEmoji = em;
-            showToast(`Avatar simgesi seçildi: ${em}`, 'info');
-        }
-
-        function selectSettingsColor(col) {
-            tempSettingsColor = col;
-            showToast('Avatar rengi güncellendi!', 'info');
-        }
-
-        function saveUserSettings() {
-            const newName = document.getElementById('settings-username').value.trim() || state.me.name;
-            const newStatus = document.getElementById('settings-status').value;
-            const newCustomStatus = document.getElementById('settings-custom-status').value.trim();
-
-            state.me.name = newName;
-            state.me.emoji = tempSettingsEmoji || state.me.emoji;
-            state.me.color = tempSettingsColor || state.me.color;
-            state.me.status = newStatus;
-            state.me.customStatus = newCustomStatus;
-
-            localStorage.setItem('blah_username', state.me.name);
-            localStorage.setItem('blah_emoji', state.me.emoji);
-            localStorage.setItem('blah_color', state.me.color);
-
-            state.members[state.me.id] = { ...state.me };
-            updateSelfPanelUI();
-            renderMemberList();
-            renderVoiceChannels();
-
-            syncProfileUpdate({
-                name: state.me.name,
-                emoji: state.me.emoji,
-                color: state.me.color,
-                status: state.me.status,
-                customStatus: state.me.customStatus
-            });
-
-            closeSettingsModal();
-            showToast('Profil ayarların kaydedildi!', 'success');
-        }
-
-        function syncProfileUpdate(updates) {
-            sendNetworkPacket({
-                type: 'PROFILE_UPDATE',
-                userId: state.me.id,
-                updates
-            });
-        }
-
-        // Yeni Kanal Oluşturma Modalı
-        function openCreateChannelModal() {
-            document.getElementById('new-channel-name').value = '';
-            document.getElementById('new-channel-topic').value = '';
-            document.getElementById('create-channel-modal').classList.remove('hidden');
-            document.getElementById('create-channel-modal').classList.add('flex');
-        }
-
-        function closeCreateChannelModal() {
-            document.getElementById('create-channel-modal').classList.add('hidden');
-            document.getElementById('create-channel-modal').classList.remove('flex');
-        }
-
-        function confirmCreateChannel() {
-            const rawName = document.getElementById('new-channel-name').value.trim().toLowerCase().replace(/\s+/g, '-').replace(/[^a-z0-9ğüşıöç-]/g, '');
-            const topic = document.getElementById('new-channel-topic').value.trim() || 'Yeni oluşturulan sohbet kanalı';
-
-            if (!rawName) {
-                showToast('Geçerli bir kanal adı girmelisin!', 'error');
-                return;
-            }
-
-            if (state.channels.find(c => c.id === rawName)) {
-                showToast('Bu isimde bir kanal zaten var!', 'error');
-                return;
-            }
-
-            const newCh = { id: rawName, name: rawName, topic };
-            state.channels.push(newCh);
-            state.messages[rawName] = [];
-
-            sendNetworkPacket({
-                type: 'CHANNEL_CREATED',
-                channel: newCh
-            });
-
-            closeCreateChannelModal();
-            switchChannel(rawName);
-            showToast(`#${rawName} kanalı oluşturuldu!`, 'success');
-        }
-
-        // Davet Modalı & Kopyalama İşlemleri
-        function openInviteModal() {
-            document.getElementById('invite-code-display').textContent = state.roomCode;
-            const url = new URL(window.location.href);
-            url.searchParams.set('oda', state.roomCode);
-            document.getElementById('invite-link-display').value = url.toString();
-
-            document.getElementById('invite-modal').classList.remove('hidden');
-            document.getElementById('invite-modal').classList.add('flex');
-        }
-
-        function closeInviteModal() {
-            document.getElementById('invite-modal').classList.add('hidden');
-            document.getElementById('invite-modal').classList.remove('flex');
-        }
-
-        function copyRoomCode() {
-            copyToClipboard(state.roomCode, `Oda kodu kopyalandı: ${state.roomCode}`);
-        }
-
-        function copyInviteLink() {
-            const link = document.getElementById('invite-link-display').value;
-            copyToClipboard(link, 'Davet linki panoya kopyalandı! Arkadaşlarına gönderebilirsin.');
-        }
-
-        function copyToClipboard(text, successMsg) {
-            const tempInput = document.createElement('textarea');
-            tempInput.value = text;
-            document.body.appendChild(tempInput);
-            tempInput.select();
-            document.execCommand('copy');
-            document.body.removeChild(tempInput);
-            showToast(successMsg, 'success');
-        }
-
-        function showGithubHelp() {
-            addSystemMessage(state.activeChannelId,
-                '🐙 **GitHub Pages Kurulum İpucu:** Bu dosyayı `index.html` adıyla GitHub depona yükle → **Settings > Pages > Deploy from branch (main)** seç. Siten saniyeler içinde canlıya geçer ve 30 arkadaşınla ücretsiz kullanabilirsin!'
-            );
-            showToast('GitHub Pages kurulum rehberi sohbete eklendi!', 'info');
-        }
-
-        // Hızlı Ekle (+) ve Emoji Popover Kontrolleri
-        function toggleQuickActions() {
-            document.getElementById('emoji-picker-popover').classList.add('hidden');
-            document.getElementById('quick-actions-popover').classList.toggle('hidden');
-        }
-
-        function initEmojiPicker() {
-            const grid = document.getElementById('quick-emoji-grid');
-            grid.innerHTML = QUICK_EMOJIS.map(em => `
-                <button type="button" onclick="insertEmojiToInput('${em}')"
-                    class="p-1.5 rounded-lg hover:bg-discord-hover transition cursor-pointer flex items-center justify-center">
-                    ${em}
-                </button>
-            `).join('');
-        }
-
-        function toggleEmojiPicker() {
-            document.getElementById('quick-actions-popover').classList.add('hidden');
-            document.getElementById('emoji-picker-popover').classList.toggle('hidden');
-        }
-
-        function insertEmojiToInput(em) {
-            const input = document.getElementById('chat-input');
-            input.value += em;
-            input.focus();
-            document.getElementById('emoji-picker-popover').classList.add('hidden');
-        }
-
-        // Özel Diyalog (Resim URL veya Anket Başlatma)
-        function openCustomPrompt(title, desc, placeholder, onConfirm) {
-            document.getElementById('quick-actions-popover').classList.add('hidden');
-            document.getElementById('prompt-modal-title').textContent = title;
-            document.getElementById('prompt-modal-desc').textContent = desc;
-            const input = document.getElementById('prompt-modal-input');
-            input.value = '';
-            input.placeholder = placeholder;
-
-            const modal = document.getElementById('custom-prompt-modal');
-            modal.classList.remove('hidden');
-            modal.classList.add('flex');
-            input.focus();
-
-            document.getElementById('prompt-modal-confirm').onclick = () => {
-                const val = input.value.trim();
-                if (val) onConfirm(val);
-                closeCustomPrompt();
-            };
-        }
-
-        function closeCustomPrompt() {
-            document.getElementById('custom-prompt-modal').classList.add('hidden');
-            document.getElementById('custom-prompt-modal').classList.remove('flex');
-        }
-
-        function promptImageUrl() {
-            openCustomPrompt(
-                'Resim veya GIF Paylaş',
-                'Paylaşmak istediğin görselin doğrudan bağlantısını (URL) yapıştır.',
-                'https://ornek.com/komik-kedi.gif',
-                (url) => {
-                    const msgObj = {
-                        id: 'msg-' + Date.now(),
-                        userId: state.me.id,
-                        userName: state.me.name,
-                        userEmoji: state.me.emoji,
-                        userColor: state.me.color,
-                        text: '',
-                        imageUrl: url,
-                        timestamp: Date.now(),
-                        reactions: {}
-                    };
-                    appendMessage(state.activeChannelId, msgObj);
-                    sendNetworkPacket({ type: 'CHAT_MESSAGE', channelId: state.activeChannelId, message: msgObj });
-                }
-            );
-        }
-
-        function promptMiniPoll() {
-            openCustomPrompt(
-                'Hızlı Grup Anketi Oluştur',
-                'Sorunu yaz (Otomatik olarak Evet / Hayır / Kararsızım seçenekleriyle paylaşılır).',
-                'Bu akşam Valorant özel oda atalım mı?',
-                (question) => {
-                    const msgObj = {
-                        id: 'msg-' + Date.now(),
-                        userId: state.me.id,
-                        userName: state.me.name,
-                        userEmoji: state.me.emoji,
-                        userColor: state.me.color,
-                        text: '',
-                        poll: {
-                            question,
-                            options: [
-                                { label: '✅ Evet, kesinlikle!', votes: [] },
-                                { label: '❌ Hayır, bugün pas', votes: [] },
-                                { label: '⏳ Belki / Biraz geç gelirim', votes: [] }
-                            ]
-                        },
-                        timestamp: Date.now(),
-                        reactions: {}
-                    };
-                    appendMessage(state.activeChannelId, msgObj);
-                    sendNetworkPacket({ type: 'CHAT_MESSAGE', channelId: state.activeChannelId, message: msgObj });
-                }
-            );
-        }
-
-        /* ==========================================================================
-           MOBİL ÇEKMECELER & YARDIMCI FONKSİYONLAR
-           ========================================================================== */
-        function toggleMobileChannels() {
-            const sidebar = document.getElementById('channel-sidebar');
-            const backdrop = document.getElementById('mobile-backdrop');
-            const isClosed = sidebar.classList.contains('-translate-x-[130%]');
-
-            if (isClosed) {
-                sidebar.classList.remove('-translate-x-[130%]');
-                backdrop.classList.remove('hidden');
-            } else {
-                closeMobileDrawers();
-            }
-        }
-
-        function toggleMemberSidebar() {
-            const sidebar = document.getElementById('member-sidebar');
-            const backdrop = document.getElementById('mobile-backdrop');
-
-            if (window.innerWidth < 1024) {
-                const isClosed = sidebar.classList.contains('translate-x-full');
-                if (isClosed) {
-                    sidebar.classList.remove('translate-x-full');
-                    backdrop.classList.remove('hidden');
-                } else {
-                    closeMobileDrawers();
-                }
-            } else {
-                sidebar.classList.toggle('hidden');
-            }
-        }
-
-        function closeMobileDrawers() {
-            document.getElementById('channel-sidebar').classList.add('-translate-x-[130%]');
-            document.getElementById('member-sidebar').classList.add('translate-x-full');
-            document.getElementById('mobile-backdrop').classList.add('hidden');
-        }
-
-        function showToast(message, type = 'info') {
-            const container = document.getElementById('toast-container');
-            const colors = {
-                success: 'bg-discord-green text-white',
-                error: 'bg-discord-red text-white',
-                info: 'bg-discord-darkest text-white border border-white/15'
-            };
-
-            const toast = document.createElement('div');
-            toast.className = `${colors[type]} px-4 py-2.5 rounded-xl shadow-xl text-xs sm:text-sm font-medium flex items-center gap-2 msg-enter pointer-events-auto`;
-            toast.innerHTML = `<span>${message}</span>`;
-            container.appendChild(toast);
-
-            setTimeout(() => {
-                toast.style.opacity = '0';
-                toast.style.transition = 'opacity 0.3s';
-                setTimeout(() => toast.remove(), 300);
-            }, 3400);
-        }
-
-        function escapeHtml(str) {
-            if (!str) return '';
-            return str.replace(/[&<>"']/g, m => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[m]));
-        }
-
-        function formatRichText(text) {
-            let safe = escapeHtml(text);
-            // **kalın** metin desteği
-            safe = safe.replace(/\*\*(.*?)\*\*/g, '<strong class="text-white font-semibold">$1</strong>');
-            // Tıklanabilir URL'ler
-            safe = safe.replace(/(https?:\/\/[^\s]+)/g, '<a href="$1" target="_blank" rel="noopener noreferrer" class="text-[#00a8fc] hover:underline">$1</a>');
-            return safe;
-        }
-
-        function formatTime(ts) {
-            const d = new Date(ts);
-            return d.toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' });
-        }
-    </script>
+            return;
+          }
+          analyser.getByteFrequencyData(dataArray);
+          const avg = dataArray.reduce((a, b) => a + b, 0) / dataArray.length;
+          const nowSpeaking = avg > 18;
+          if (nowSpeaking !== isSpeaking) {
+            isSpeaking = nowSpeaking;
+            members[myId].speaking = isSpeaking;
+            renderMembers();
+          }
+        }, 160);
+      } catch (e) {}
+    }
+
+    function updateMicIcons() {
+      document.getElementById('mic-on-icon').classList.toggle('hidden', isMuted);
+      document.getElementById('mic-off-icon').classList.toggle('hidden', !isMuted);
+    }
+
+    document.getElementById('mute-btn').addEventListener('click', () => {
+      isMuted = !isMuted;
+      if (localStream) localStream.getAudioTracks().forEach(t => t.enabled = !isMuted);
+      updateMicIcons();
+      if (members[myId]) {
+        members[myId].muted = isMuted;
+        publishSignal({ type: 'heartbeat', member: members[myId] });
+      }
+      renderMembers();
+    });
+
+    document.getElementById('deafen-btn').addEventListener('click', () => {
+      isDeafened = !isDeafened;
+      document.getElementById('headset-on-icon').classList.toggle('hidden', isDeafened);
+      document.getElementById('headset-off-icon').classList.toggle('hidden', !isDeafened);
+      document.querySelectorAll('#remote-audios audio').forEach(a => a.muted = isDeafened);
+    });
+
+    document.getElementById('status-select').addEventListener('change', (e) => {
+      myStatus = e.target.value;
+      if (members[myId]) {
+        members[myId].status = myStatus;
+        publishSignal({ type: 'heartbeat', member: members[myId] });
+        renderMembers();
+      }
+    });
+
+    document.getElementById('toggle-sound-btn').addEventListener('click', () => {
+      soundEnabled = !soundEnabled;
+      document.getElementById('bell-on-icon').classList.toggle('hidden', !soundEnabled);
+      document.getElementById('bell-off-icon').classList.toggle('hidden', soundEnabled);
+      showToast(soundEnabled ? 'Bildirim sesleri açıldı' : 'Bildirim sesleri kapatıldı');
+    });
+
+    function renderMembers() {
+      const list = Object.values(members).sort((a, b) => a.joinedAt - b.joinedAt);
+      const hostId = getHostId();
+
+      document.getElementById('online-count').textContent = list.length;
+
+      const membersEl = document.getElementById('members-list');
+      membersEl.innerHTML = '';
+      list.forEach(m => {
+        const row = document.createElement('div');
+        row.className = 'flex items-center gap-2.5 px-2.5 py-2 bg-[#121212] border border-[#1f1f1f]';
+        row.innerHTML = `
+          <div class="w-8 h-8 rounded-full flex items-center justify-center font-black text-xs shrink-0 ${m.speaking ? 'speaking-ring' : ''}"
+               style="background-color:${m.color}; color:${getAvatarTextColor(m.color)}">
+            ${escapeHtml(m.name[0].toUpperCase())}
+          </div>
+          <div class="min-w-0 flex-1">
+            <div class="text-xs font-bold uppercase tracking-wider text-white truncate flex items-center gap-1.5">
+              <span>${escapeHtml(m.name)}</span>
+              ${m.id === hostId ? '<span class="text-[9px] bg-[#ceff00] text-black px-1 font-black">HOST</span>' : ''}
+            </div>
+            <div class="text-[10px] text-[#8e8e93] truncate mt-0.5">
+              ${m.voiceChannel ? '🔊 ' + escapeHtml(m.voiceChannel) : '● ' + escapeHtml(m.status || 'Müsait')}
+            </div>
+          </div>
+        `;
+        membersEl.appendChild(row);
+      });
+
+      ['Ana Kadro', 'Maç / Oyun', 'Dinlenme'].forEach(ch => {
+        const chUsers = list.filter(m => m.voiceChannel === ch);
+        document.getElementById(`vc-count-${ch}`).textContent = `${chUsers.length}/30`;
+        const container = document.getElementById(`vc-users-${ch}`);
+        container.innerHTML = '';
+        chUsers.forEach(u => {
+          const item = document.createElement('div');
+          item.className = 'flex items-center justify-between py-1 px-1.5 bg-black border border-[#1f1f1f] text-[11px] text-white';
+          item.innerHTML = `
+            <div class="flex items-center gap-2 truncate">
+              <div class="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-black shrink-0 ${u.speaking ? 'speaking-ring' : ''}"
+                   style="background-color:${u.color}; color:${getAvatarTextColor(u.color)}">
+                ${escapeHtml(u.name[0].toUpperCase())}
+              </div>
+              <span class="truncate font-semibold">${escapeHtml(u.name)}</span>
+            </div>
+            ${u.muted ? '<span class="text-[9px] font-mono text-[#ceff00]">MUTE</span>' : ''}
+          `;
+          container.appendChild(item);
+        });
+      });
+    }
+
+    function copyInviteLink() {
+      const inviteUrl = `${window.location.origin}${window.location.pathname}?room=${roomCode}`;
+      navigator.clipboard.writeText(inviteUrl).then(() => {
+        showToast(`Davet linki kopyalandı! (${roomCode})`, true);
+      }).catch(() => {
+        prompt('Davet linkini kopyala:', inviteUrl);
+      });
+    }
+
+    document.getElementById('copy-invite-top').addEventListener('click', copyInviteLink);
+    document.getElementById('copy-invite-sidebar').addEventListener('click', copyInviteLink);
+    document.getElementById('room-badge').addEventListener('click', copyInviteLink);
+
+    document.getElementById('leave-room-btn').addEventListener('click', () => {
+      publishSignal({ type: 'leave' });
+      window.location.href = window.location.pathname;
+    });
+
+    window.addEventListener('beforeunload', () => {
+      publishSignal({ type: 'leave' });
+    });
+  </script>
 </body>
 </html>
