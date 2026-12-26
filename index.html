@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BLAH CHAT v0.17 — Temiz Ses, Kontrol Zinciri & Ekran Yayını</title>
+  <title>BLAH CHAT v0.16 — Arka Plan Sesleri Bastır</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -40,22 +40,38 @@
     .animate-pulse-dot { animation: pulse-dot 1.6s infinite; }
     #screen-stage:fullscreen,
     #screen-stage.focus-fullscreen {
-      position: fixed; inset: 0; z-index: 60; width: 100vw; height: 100vh;
-      display: flex; flex-direction: column; padding: 16px; background: #000000; border: none;
+      position: fixed;
+      inset: 0;
+      z-index: 90;
+      width: 100vw;
+      height: 100vh;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      background: #000000;
+      border: none;
     }
     #screen-stage:fullscreen #screen-video,
-    #screen-stage.focus-fullscreen #screen-video { flex: 1; max-height: none; height: 100%; }
-    input[type="range"].volt-slider { accent-color: #ceff00; cursor: pointer; }
+    #screen-stage.focus-fullscreen #screen-video {
+      flex: 1;
+      max-height: none;
+      height: 100%;
+    }
+    input[type="range"].volt-slider {
+      accent-color: #ceff00;
+      cursor: pointer;
+    }
   </style>
 </head>
 <body class="h-screen w-screen flex flex-col bg-black text-white">
 
-  <!-- GERÇEK KONTROL ZİNCİRİ YÜKLEME EKRANI -->
+  <!-- YÜKLEME EKRANI -->
   <div id="boot-preloader" class="fixed inset-0 z-[100] bg-black flex flex-col items-center justify-center p-6 transition-opacity duration-500">
     <div class="w-full max-w-md bg-[#0d0d0d] border border-[#262626] p-8 flex flex-col items-center shadow-2xl">
-      <div class="w-20 h-20 bg-white text-black flex items-center justify-center font-black text-3xl tracking-tighter">BL</div>
-      <div class="mt-4 text-xl font-black tracking-[0.22em] uppercase text-white">BLAH CHAT</div>
-      <div class="mt-1 text-[10px] font-mono uppercase tracking-widest text-[#8e8e93]">v0.17 • P2P Ses & Yayın</div>
+      <div class="w-20 h-20 bg-white text-black flex items-center justify-center font-black text-3xl tracking-tighter select-none">BL</div>
+      <div class="mt-4 text-xl font-black tracking-[0.22em] uppercase text-white select-none">BLAH CHAT</div>
+      <div class="mt-1 text-[10px] font-mono uppercase tracking-widest text-[#8e8e93]">v0.16 • P2P Ses & Arka Plan Bastırma</div>
+
       <div class="w-full mt-7 space-y-2">
         <div class="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider">
           <span id="boot-stage-label" class="text-[#ceff00] truncate pr-2">Başlatılıyor...</span>
@@ -66,6 +82,7 @@
         </div>
         <div id="boot-detail-label" class="text-[10px] font-mono text-[#8e8e93] truncate">0 / 5 kontrol tamamlandı</div>
       </div>
+
       <ul id="boot-checklist" class="w-full mt-5 space-y-1.5 text-[10px] font-mono text-[#8e8e93] border-t border-[#262626] pt-4">
         <li data-boot-item="dom" class="flex items-center justify-between"><span>DOM & Stil Katmanı</span><span class="text-[#52525b]">BEKLİYOR</span></li>
         <li data-boot-item="tailwind" class="flex items-center justify-between"><span>Tailwind CSS</span><span class="text-[#52525b]">BEKLİYOR</span></li>
@@ -85,7 +102,7 @@
           <div>
             <div class="flex items-center gap-2">
               <h1 class="text-2xl font-black tracking-tight uppercase">BLAH CHAT</h1>
-              <span class="text-[10px] font-extrabold bg-[#ceff00] text-black px-1.5 py-0.5 uppercase tracking-wider">v0.17</span>
+              <span class="text-[10px] font-extrabold bg-[#ceff00] text-black px-1.5 py-0.5 uppercase tracking-wider">v0.16</span>
             </div>
             <p class="text-xs text-[#8e8e93] uppercase tracking-widest mt-0.5">30 Kişilik P2P Ses & Yayın</p>
           </div>
@@ -106,6 +123,7 @@
           <input id="username-input" type="text" maxlength="20" placeholder="Adını gir..."
             class="w-full bg-black text-white px-4 py-3 border border-[#2c2c2e] focus:border-white focus:outline-none text-sm font-medium placeholder-[#52525b]" />
         </div>
+
         <div>
           <label class="block text-[11px] font-bold uppercase tracking-widest text-[#8e8e93] mb-2">Rozet Rengi</label>
           <div id="color-picker" class="flex gap-2.5">
@@ -116,51 +134,95 @@
             <button type="button" data-color="#27272a" class="color-opt w-8 h-8 rounded-full bg-[#27272a] border border-white/30"></button>
           </div>
         </div>
+
         <div class="pt-3 border-t border-[#262626] space-y-3">
-          <button id="create-room-btn" type="button" class="w-full bg-white hover:bg-[#e5e5e5] text-black font-extrabold uppercase tracking-wider py-3.5 transition text-xs">+ Yeni Oturum Başlat (Kurucu)</button>
+          <button id="create-room-btn" type="button"
+            class="w-full bg-white hover:bg-[#e5e5e5] text-black font-extrabold uppercase tracking-wider py-3.5 transition text-xs">
+            + Yeni Oturum Başlat (Kurucu)
+          </button>
+
           <div class="relative flex py-1 items-center">
             <div class="flex-grow border-t border-[#262626]"></div>
             <span class="flex-shrink mx-3 text-[10px] uppercase tracking-widest text-[#8e8e93] font-bold">veya kod ile gir</span>
             <div class="flex-grow border-t border-[#262626]"></div>
           </div>
+
           <div class="flex gap-2">
-            <input id="room-code-input" type="text" maxlength="12" placeholder="BLAH-XXXX" class="flex-1 bg-black text-white uppercase px-4 py-3 border border-[#2c2c2e] focus:border-white focus:outline-none text-sm font-mono tracking-wider" />
-            <button id="join-room-btn" type="button" class="bg-[#161616] hover:bg-white hover:text-black border border-white text-white font-extrabold uppercase tracking-wider px-6 py-3 transition text-xs">Katıl</button>
+            <input id="room-code-input" type="text" maxlength="12" placeholder="BLAH-XXXX"
+              class="flex-1 bg-black text-white uppercase px-4 py-3 border border-[#2c2c2e] focus:border-white focus:outline-none text-sm font-mono tracking-wider" />
+            <button id="join-room-btn" type="button"
+              class="bg-[#161616] hover:bg-white hover:text-black border border-white text-white font-extrabold uppercase tracking-wider px-6 py-3 transition text-xs">
+              Katıl
+            </button>
           </div>
         </div>
       </div>
     </div>
   </div>
 
-  <!-- ANA UYGULAMA -->
+  <!-- ANA UYGULAMA EKRANI -->
   <div id="app-screen" class="hidden h-full w-full flex overflow-hidden bg-black">
+
+    <!-- EN SOL ŞERİT -->
     <div class="w-[68px] bg-black flex flex-col items-center py-4 gap-3 shrink-0 border-r border-[#262626]">
-      <div class="w-11 h-11 bg-white text-black font-black flex items-center justify-center text-[11px] tracking-tighter" title="BLAH CHAT v0.17">BLAH</div>
+      <div class="w-11 h-11 bg-white text-black font-black flex items-center justify-center text-[11px] tracking-tighter cursor-pointer" title="BLAH CHAT v0.16">BLAH</div>
       <div class="w-6 h-[1px] bg-[#262626]"></div>
-      <button id="copy-invite-sidebar" type="button" title="Davet Linkini Kopyala" class="w-11 h-11 bg-[#161616] hover:bg-white text-white hover:text-black border border-[#262626] transition flex items-center justify-center">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/></svg>
+
+      <button id="copy-invite-sidebar" type="button" title="Davet Linkini Kopyala"
+        class="w-11 h-11 bg-[#161616] hover:bg-white text-white hover:text-black border border-[#262626] transition flex items-center justify-center">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
+        </svg>
       </button>
-      <button id="toggle-sound-btn" type="button" title="Bildirim Sesleri" class="w-11 h-11 bg-[#161616] hover:bg-[#262626] text-[#ceff00] border border-[#262626] transition flex items-center justify-center">
-        <svg id="bell-on-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/></svg>
-        <svg id="bell-off-icon" class="w-5 h-5 hidden text-[#8e8e93]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M13.73 21a2 2 0 01-3.46 0M18.63 13A17.89 17.89 0 0118 8M6.26 6.26A5.86 5.86 0 006 8c0 7-3 9-3 9h14M18 8a6 6 0 00-9.33-5M1 1l22 22"/></svg>
+
+      <button id="open-dm-inbox-btn" type="button" title="Özel Mesajlar (DM)"
+        class="relative w-11 h-11 bg-[#161616] hover:bg-white text-white hover:text-black border border-[#262626] transition flex items-center justify-center">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+        </svg>
+        <span id="dm-unread-badge" class="hidden absolute -top-1 -right-1 bg-[#ceff00] text-black text-[9px] font-black px-1.5 py-0.5 leading-none">0</span>
       </button>
-      <button id="open-audio-settings-btn" type="button" title="Ses Ayarları" class="w-11 h-11 bg-[#161616] hover:bg-white text-white hover:text-black border border-[#262626] transition flex items-center justify-center">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/></svg>
+
+      <button id="toggle-sound-btn" type="button" title="Bildirim Sesleri Açık"
+        class="w-11 h-11 bg-[#161616] hover:bg-[#262626] text-[#ceff00] border border-[#262626] transition flex items-center justify-center">
+        <svg id="bell-on-icon" class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M15 17h5l-1.405-1.405A2.032 2.032 0 0118 14.158V11a6.002 6.002 0 00-4-5.659V5a2 2 0 10-4 0v.341C7.67 6.165 6 8.388 6 11v3.159c0 .538-.214 1.055-.595 1.436L4 17h5m6 0v1a3 3 0 11-6 0v-1m6 0H9"/>
+        </svg>
+        <svg id="bell-off-icon" class="w-5 h-5 hidden text-[#8e8e93]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M13.73 21a2 2 0 01-3.46 0M18.63 13A17.89 17.89 0 0118 8M6.26 6.26A5.86 5.86 0 006 8c0 7-3 9-3 9h14M18 8a6 6 0 00-9.33-5M1 1l22 22"/>
+        </svg>
       </button>
-      <button id="leave-room-btn" type="button" title="Oturumdan Çık" class="mt-auto w-11 h-11 bg-[#161616] hover:bg-white text-[#8e8e93] hover:text-black border border-[#262626] transition flex items-center justify-center">
-        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/></svg>
+
+      <button id="open-audio-settings-btn" type="button" title="Ses Ayarları"
+        class="w-11 h-11 bg-[#161616] hover:bg-white text-white hover:text-black border border-[#262626] transition flex items-center justify-center">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
+        </svg>
+      </button>
+
+      <button id="leave-room-btn" type="button" title="Oturumdan Çık"
+        class="mt-auto w-11 h-11 bg-[#161616] hover:bg-white text-[#8e8e93] hover:text-black border border-[#262626] transition flex items-center justify-center">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M17 16l4-4m0 0l-4-4m4 4H7m6 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h4a3 3 0 013 3v1"/>
+        </svg>
       </button>
     </div>
 
+    <!-- KANALLAR PANELİ -->
     <div class="w-64 bg-[#0d0d0d] flex flex-col shrink-0 border-r border-[#262626]">
       <div class="h-14 px-4 border-b border-[#262626] flex items-center justify-between">
         <div class="truncate">
-          <div class="flex items-center gap-1.5"><span class="text-white font-black text-xs uppercase tracking-wider">BLAH CHAT</span><span class="text-[9px] font-black bg-white text-black px-1">v0.17</span></div>
-          <div id="room-badge" class="text-[11px] font-mono text-[#8e8e93] cursor-pointer hover:text-white mt-0.5">BLAH-0000</div>
+          <div class="flex items-center gap-1.5">
+            <span class="text-white font-black text-xs uppercase tracking-wider">BLAH CHAT</span>
+            <span class="text-[9px] font-black bg-white text-black px-1">v0.16</span>
+          </div>
+          <div id="room-badge" class="text-[11px] font-mono text-[#8e8e93] cursor-pointer hover:text-white mt-0.5" title="Kopyalamak için tıkla">BLAH-0000</div>
         </div>
         <div class="text-right">
           <div id="session-timer" class="text-[11px] font-mono text-white font-bold">00:00</div>
-          <div class="flex items-center justify-end gap-1 text-[9px] text-[#ceff00] uppercase font-bold"><span id="conn-dot" class="w-1.5 h-1.5 rounded-full bg-[#ceff00]"></span><span id="conn-label">CANLI</span></div>
+          <div class="flex items-center justify-end gap-1 text-[9px] text-[#ceff00] uppercase font-bold">
+            <span id="conn-dot" class="w-1.5 h-1.5 rounded-full bg-[#ceff00]"></span> <span id="conn-label">CANLI</span>
+          </div>
         </div>
       </div>
 
@@ -168,16 +230,28 @@
         <div>
           <div class="px-2 mb-2 text-[10px] font-extrabold uppercase tracking-widest text-[#8e8e93]">Akış Kanalları</div>
           <div class="space-y-1" id="text-channels-list">
-            <button type="button" data-channel="genel" class="text-ch-btn w-full flex items-center justify-between px-3 py-2 bg-white text-black font-bold text-xs uppercase tracking-wider"><span># genel-sohbet</span></button>
-            <button type="button" data-channel="oyun" class="text-ch-btn w-full flex items-center justify-between px-3 py-2 text-[#8e8e93] hover:bg-[#161616] hover:text-white font-bold text-xs uppercase tracking-wider transition"><span># takım-lobisi</span></button>
-            <button type="button" data-channel="muzik" class="text-ch-btn w-full flex items-center justify-between px-3 py-2 text-[#8e8e93] hover:bg-[#161616] hover:text-white font-bold text-xs uppercase tracking-wider transition"><span># medya-ve-link</span></button>
+            <button type="button" data-channel="genel" class="text-ch-btn w-full flex items-center justify-between px-3 py-2 bg-white text-black font-bold text-xs uppercase tracking-wider">
+              <span># genel-sohbet</span>
+              <span data-unread="genel" class="hidden text-[10px] font-mono bg-[#ceff00] text-black px-1.5 py-0.5">0</span>
+            </button>
+            <button type="button" data-channel="oyun" class="text-ch-btn w-full flex items-center justify-between px-3 py-2 text-[#8e8e93] hover:bg-[#161616] hover:text-white font-bold text-xs uppercase tracking-wider transition">
+              <span># takım-lobisi</span>
+              <span data-unread="oyun" class="hidden text-[10px] font-mono bg-[#ceff00] text-black px-1.5 py-0.5">0</span>
+            </button>
+            <button type="button" data-channel="muzik" class="text-ch-btn w-full flex items-center justify-between px-3 py-2 text-[#8e8e93] hover:bg-[#161616] hover:text-white font-bold text-xs uppercase tracking-wider transition">
+              <span># medya-ve-link</span>
+              <span data-unread="muzik" class="hidden text-[10px] font-mono bg-[#ceff00] text-black px-1.5 py-0.5">0</span>
+            </button>
           </div>
         </div>
 
         <div>
           <div class="px-2 mb-2 flex items-center justify-between">
             <span class="text-[10px] font-extrabold uppercase tracking-widest text-[#8e8e93]">Ses Odaları</span>
-            <button id="ptt-toggle-btn" type="button" class="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 border border-[#262626] text-[#8e8e93] hover:text-white">PTT: KAPALI</button>
+            <button id="ptt-toggle-btn" type="button" title="Bas-Konuş Modunu Aç/Kapat (V Tuşu)"
+              class="text-[9px] font-extrabold uppercase tracking-wider px-1.5 py-0.5 border border-[#262626] text-[#8e8e93] hover:text-white">
+              PTT: KAPALI
+            </button>
           </div>
           <div id="voice-channels-panel" class="space-y-2.5">
             <div class="bg-[#121212] border border-[#222222] p-2">
@@ -205,12 +279,13 @@
         </div>
       </div>
 
+      <!-- Aktif Ses & Yayın Durum Çubuğu -->
       <div id="voice-status-bar" class="hidden bg-[#161616] px-3 py-2.5 border-t border-[#262626] space-y-2">
         <div class="flex items-center justify-between">
           <div>
             <div class="text-[10px] font-black uppercase tracking-widest text-[#ceff00] flex items-center gap-1.5">
               <span class="w-2 h-2 rounded-full bg-[#ceff00] animate-pulse"></span> SES AKTİF
-              <span id="bg-suppress-pill" class="bg-[#ceff00] text-black px-1 py-0.2 text-[8px] font-black">BASTIR</span>
+              <span id="bg-suppress-pill" class="bg-[#ceff00] text-black px-1 py-[1px] text-[8px] font-black">BASTIR</span>
             </div>
             <div id="active-voice-name" class="text-xs font-bold text-white truncate max-w-[150px] mt-0.5">Ana Kadro</div>
           </div>
@@ -218,13 +293,14 @@
         </div>
         <div class="flex gap-1.5">
           <button id="share-screen-btn" type="button" class="flex-1 py-1.5 bg-white hover:bg-[#ceff00] text-black font-black text-[10px] uppercase tracking-wider transition">Yayın Aç</button>
-          <select id="screen-quality-select" class="bg-black border border-[#262626] text-[10px] font-mono text-white px-1.5">
+          <select id="screen-quality-select" title="Yayın Kalitesi" class="bg-black border border-[#262626] text-[10px] font-mono text-white px-1.5">
             <option value="720x30">720p 30</option>
             <option value="1080x60">1080p 60</option>
           </select>
         </div>
       </div>
 
+      <!-- Alt Kullanıcı Kontrol Çubuğu -->
       <div class="h-14 bg-black px-3 border-t border-[#262626] flex items-center justify-between">
         <div class="flex items-center gap-2.5 min-w-0">
           <div id="my-avatar" class="w-8 h-8 rounded-full bg-white text-black font-black text-xs flex items-center justify-center shrink-0">K</div>
@@ -239,67 +315,170 @@
           </div>
         </div>
         <div class="flex items-center gap-1">
-          <button id="mute-btn" type="button" title="Mikrofon" class="p-2 hover:bg-[#161616] text-white">
-            <svg id="mic-on-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/></svg>
-            <svg id="mic-off-icon" class="w-4 h-4 hidden text-[#ceff00]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M1 1l22 22M9 9v3a3 3 0 005.12 2.12M15 9.34V4a3 3 0 00-5.94-.6M17 16.95A7 7 0 015 12v-2m14 0v2a7 7 0 01-.11 1.23M12 19v4M8 23h8"/></svg>
+          <button id="mute-btn" type="button" title="Mikrofonu Aç/Kapat" class="p-2 hover:bg-[#161616] text-white border border-transparent hover:border-[#262626]">
+            <svg id="mic-on-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M12 1a3 3 0 00-3 3v8a3 3 0 006 0V4a3 3 0 00-3-3z"/><path stroke-linecap="round" stroke-linejoin="round" d="M19 10v2a7 7 0 01-14 0v-2M12 19v4M8 23h8"/>
+            </svg>
+            <svg id="mic-off-icon" class="w-4 h-4 hidden text-[#ceff00]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M1 1l22 22M9 9v3a3 3 0 005.12 2.12M15 9.34V4a3 3 0 00-5.94-.6M17 16.95A7 7 0 015 12v-2m14 0v2a7 7 0 01-.11 1.23M12 19v4M8 23h8"/>
+            </svg>
           </button>
-          <button id="deafen-btn" type="button" title="Sağırlaştır" class="p-2 hover:bg-[#161616] text-white">
-            <svg id="headset-on-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M3 18v-6a9 9 0 0118 0v6"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z"/></svg>
-            <svg id="headset-off-icon" class="w-4 h-4 hidden text-[#ceff00]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" d="M1 1l22 22M3 18v-6a9 9 0 0114.65-7.03M21 12v6M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z"/></svg>
+          <button id="deafen-btn" type="button" title="Sesi Sağırlaştır" class="p-2 hover:bg-[#161616] text-white border border-transparent hover:border-[#262626]">
+            <svg id="headset-on-icon" class="w-4 h-4" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M3 18v-6a9 9 0 0118 0v6"/><path stroke-linecap="round" stroke-linejoin="round" d="M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z"/>
+            </svg>
+            <svg id="headset-off-icon" class="w-4 h-4 hidden text-[#ceff00]" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+              <path stroke-linecap="round" stroke-linejoin="round" d="M1 1l22 22M3 18v-6a9 9 0 0114.65-7.03M21 12v6M21 19a2 2 0 01-2 2h-1a2 2 0 01-2-2v-3a2 2 0 012-2h3zM3 19a2 2 0 002 2h1a2 2 0 002-2v-3a2 2 0 00-2-2H3z"/>
+            </svg>
           </button>
         </div>
       </div>
     </div>
 
+    <!-- ORTA SOHBET & YAYIN SAHNESİ -->
     <div class="flex-1 bg-black flex flex-col min-w-0">
       <div class="h-14 px-5 border-b border-[#262626] flex items-center justify-between shrink-0">
         <div class="flex items-center gap-3">
           <span id="current-channel-title" class="text-white font-black text-sm uppercase tracking-wider"># genel-sohbet</span>
-          <span class="hidden sm:inline text-[11px] text-[#8e8e93] border-l border-[#262626] pl-3 uppercase tracking-wider">v0.17 • P2P 30 Üye</span>
+          <span class="hidden sm:inline text-[11px] text-[#8e8e93] border-l border-[#262626] pl-3 uppercase tracking-wider">v0.16 • P2P 30 Üye</span>
         </div>
-        <button id="copy-invite-top" type="button" class="bg-white hover:bg-[#ceff00] text-black text-xs font-black uppercase tracking-wider px-3.5 py-2 transition flex items-center gap-2">
-          <span>Davet Et</span><span id="top-room-code" class="font-mono bg-black text-white px-1.5 py-0.5 text-[11px]">BLAH-0000</span>
-        </button>
+        <div class="flex items-center gap-2">
+          <button id="clip-record-btn" type="button" title="Tek Tık Klip Kaydet (Alt+R)"
+            class="bg-[#161616] hover:bg-[#ceff00] hover:text-black text-[#ceff00] border border-[#262626] text-xs font-black uppercase tracking-wider px-3 py-2 transition">
+            Klip (Alt+R)
+          </button>
+          <button id="copy-invite-top" type="button" class="bg-white hover:bg-[#ceff00] text-black text-xs font-black uppercase tracking-wider px-3.5 py-2 transition flex items-center gap-2">
+            <span>Davet Et</span>
+            <span id="top-room-code" class="font-mono bg-black text-white px-1.5 py-0.5 text-[11px]">BLAH-0000</span>
+          </button>
+        </div>
       </div>
 
+      <!-- İzlenen Yayın Sahnesi -->
       <div id="screen-stage" class="hidden border-b border-[#262626] bg-[#080808] p-3">
         <div class="flex flex-wrap items-center justify-between gap-2 mb-2">
           <div class="flex items-center gap-2 text-xs font-black uppercase tracking-wider">
             <span id="screen-badge" class="bg-[#ceff00] text-black px-1.5 py-0.5 text-[10px]">CANLI</span>
             <span id="screen-owner-label" class="text-white">Ekran Yayını</span>
             <span id="screen-status-label" class="text-[10px] font-mono text-[#ceff00]">BAĞLANIYOR...</span>
+            <span id="screen-viewer-count" class="text-[10px] font-mono text-[#8e8e93]">0 izleyici</span>
           </div>
           <div class="flex items-center gap-2">
+            <div id="screen-volume-wrap" class="flex items-center gap-1.5 bg-[#121212] border border-[#262626] px-2 py-1">
+              <button id="screen-mute-btn" type="button" class="text-[10px] font-black uppercase text-[#ceff00]">SES</button>
+              <input id="screen-volume-slider" type="range" min="0" max="100" value="100" class="volt-slider w-20" />
+              <span id="screen-volume-label" class="text-[10px] font-mono text-white w-9 text-right">100%</span>
+            </div>
+            <button id="refresh-stream-btn" type="button" class="px-2.5 py-1 bg-[#161616] hover:bg-white text-white hover:text-black border border-[#262626] text-[10px] font-black uppercase">Yenile</button>
+            <button id="leave-watch-btn" type="button" class="px-2.5 py-1 bg-[#161616] hover:bg-white text-white hover:text-black border border-[#262626] text-[10px] font-black uppercase">Yayından Çık</button>
             <button id="stop-share-btn" type="button" class="hidden px-2.5 py-1 bg-[#ceff00] text-black text-[10px] font-black uppercase">Yayını Kapat</button>
             <button id="toggle-fullscreen-btn" type="button" class="px-2.5 py-1 bg-[#161616] hover:bg-white text-white hover:text-black border border-[#262626] text-[10px] font-black uppercase">Tam Ekran</button>
           </div>
         </div>
-        <video id="screen-video" autoplay playsinline muted class="w-full max-h-[340px] bg-black border border-[#262626] object-contain cursor-pointer"></video>
+        <video id="screen-video" autoplay playsinline muted class="w-full max-h-[340px] bg-black border border-[#262626] object-contain cursor-pointer" title="Tam ekran için çift tıkla"></video>
       </div>
 
       <div id="messages-container" class="flex-1 overflow-y-auto px-5 py-5 space-y-4 selectable"></div>
 
-      <div class="px-5 pb-5 pt-2 shrink-0">
+      <div class="px-5 pb-5 pt-2 shrink-0 space-y-2">
+        <div id="reply-banner" class="hidden bg-[#121212] border border-[#262626] px-3 py-1.5 flex items-center justify-between text-xs">
+          <div class="truncate text-[#8e8e93]">
+            Yanıtlanıyor: <span id="reply-preview-text" class="text-white font-semibold"></span>
+          </div>
+          <button id="cancel-reply-btn" type="button" class="text-[10px] font-black uppercase text-[#ceff00] ml-3">İptal</button>
+        </div>
         <form id="chat-form" class="bg-[#0d0d0d] border border-[#262626] focus-within:border-white px-4 py-3 flex items-center gap-3">
-          <input id="message-input" type="text" autocomplete="off" placeholder="#genel-sohbet kanalına yaz..." class="flex-1 bg-transparent text-sm text-white placeholder-[#52525b] focus:outline-none" />
+          <input id="message-input" type="text" autocomplete="off" placeholder="#genel-sohbet kanalına yaz (Ctrl+V veya sürükle-bırak resim)..."
+            class="flex-1 bg-transparent text-sm text-white placeholder-[#52525b] focus:outline-none" />
+          <button id="record-audio-btn" type="button" class="bg-[#161616] hover:bg-[#262626] text-[#ceff00] border border-[#262626] font-black text-xs uppercase tracking-wider px-3 py-1.5 transition">Kaydet</button>
           <button type="submit" class="bg-white hover:bg-[#ceff00] text-black font-black text-xs uppercase tracking-wider px-3.5 py-1.5 transition">Gönder</button>
         </form>
       </div>
     </div>
 
+    <!-- SAĞ ÜYE LİSTESİ -->
     <div class="w-72 bg-[#0d0d0d] hidden md:flex flex-col shrink-0 border-l border-[#262626]">
       <div class="h-14 px-4 border-b border-[#262626] flex items-center justify-between text-[11px] font-extrabold uppercase tracking-widest text-[#8e8e93]">
-        <span>Kadro</span><span class="text-white font-mono"><span id="online-count">1</span>/30</span>
+        <span>Kadro</span>
+        <span class="text-white font-mono"><span id="online-count">1</span>/30</span>
       </div>
       <div id="members-list" class="flex-1 overflow-y-auto p-3 space-y-2"></div>
     </div>
   </div>
 
-  <!-- SES AYARLARI MODALI -->
+  <!-- PROFİL KARTI MODALI -->
+  <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <div class="bg-[#0d0d0d] border border-white w-full max-w-sm p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="profile-avatar" class="w-12 h-12 rounded-full bg-white text-black font-black text-base flex items-center justify-center shrink-0">U</div>
+          <div class="min-w-0">
+            <div id="profile-name" class="text-sm font-black uppercase tracking-wider text-white truncate">Üye</div>
+            <div class="flex items-center gap-1.5 mt-1">
+              <span id="profile-id" class="text-[10px] font-mono text-[#8e8e93] truncate">u_...</span>
+              <button id="profile-copy-id-btn" type="button" class="text-[9px] font-black uppercase px-1.5 py-0.5 bg-[#161616] hover:bg-[#ceff00] hover:text-black text-[#ceff00] border border-[#262626]">Kopyala</button>
+            </div>
+          </div>
+        </div>
+        <button id="close-profile-modal" type="button" class="text-xs font-bold uppercase text-[#8e8e93] hover:text-white">Kapat</button>
+      </div>
+
+      <div class="bg-black border border-[#262626] p-3 space-y-1.5 text-xs">
+        <div class="flex justify-between"><span class="text-[#8e8e93]">Durum</span><span id="profile-status" class="font-bold text-[#ceff00]">Müsait</span></div>
+        <div class="flex justify-between"><span class="text-[#8e8e93]">Ses Odası</span><span id="profile-voice" class="font-bold text-white">Yok</span></div>
+        <div class="flex justify-between"><span class="text-[#8e8e93]">Yayın</span><span id="profile-stream" class="font-bold text-white">Kapalı</span></div>
+      </div>
+
+      <div id="profile-volume-wrap" class="bg-black border border-[#262626] p-3 space-y-2">
+        <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-[#8e8e93]">
+          <span>Yerel Ses Seviyesi</span>
+          <span id="profile-vol-label" class="font-mono text-white">100%</span>
+        </div>
+        <input id="profile-vol-slider" type="range" min="0" max="100" value="100" class="volt-slider w-full" />
+      </div>
+
+      <div class="flex gap-2 pt-1">
+        <button id="profile-dm-btn" type="button" class="flex-1 bg-[#ceff00] hover:bg-white text-black font-black text-xs uppercase tracking-wider py-2.5 transition">DM Gönder</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ODA İÇİ DM MODALI -->
+  <div id="dm-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <div class="bg-[#0d0d0d] border border-white w-full max-w-2xl h-[75vh] flex flex-col">
+      <div class="h-12 px-4 border-b border-[#262626] flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-black uppercase tracking-wider text-[#ceff00]">ODA İÇİ DM</span>
+          <span id="dm-active-peer-label" class="text-xs font-bold text-white">Kişi Seç</span>
+        </div>
+        <button id="close-dm-modal" type="button" class="text-xs font-bold uppercase text-[#8e8e93] hover:text-white">Kapat</button>
+      </div>
+
+      <div class="flex-1 flex min-h-0">
+        <div id="dm-threads-list" class="w-48 border-r border-[#262626] overflow-y-auto p-2 space-y-1 shrink-0"></div>
+        <div class="flex-1 flex flex-col min-w-0">
+          <div id="dm-messages-container" class="flex-1 overflow-y-auto p-4 space-y-3 selectable"></div>
+          <form id="dm-form" class="p-3 border-t border-[#262626] flex gap-2">
+            <input id="dm-input" type="text" autocomplete="off" placeholder="Özel mesaj yaz..."
+              class="flex-1 bg-black border border-[#262626] focus:border-white px-3 py-2 text-xs text-white focus:outline-none" />
+            <button type="submit" class="bg-white hover:bg-[#ceff00] text-black font-black text-xs uppercase px-4 py-2">Gönder</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESİM BÜYÜTME (LIGHTBOX) -->
+  <div id="lightbox-modal" class="hidden fixed inset-0 z-[70] bg-black/95 flex items-center justify-center p-4">
+    <button id="close-lightbox-btn" type="button" class="fixed top-5 right-5 bg-[#161616] hover:bg-white text-white hover:text-black border border-[#262626] px-3 py-1.5 text-xs font-black uppercase">Kapat (ESC)</button>
+    <img id="lightbox-img" src="" alt="Büyütülmüş resim" class="max-h-[90vh] max-w-[92vw] object-contain border border-[#262626]" />
+  </div>
+
+  <!-- AYARLAR MODALI -->
   <div id="audio-settings-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
     <div class="bg-[#0d0d0d] border border-white w-full max-w-lg p-6 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
-        <h2 class="text-sm font-black uppercase tracking-wider text-[#ceff00]">Ses Ayarları • v0.17</h2>
+        <h2 class="text-sm font-black uppercase tracking-wider text-[#ceff00]">Ses Ayarları • v0.16</h2>
         <button id="close-audio-settings" type="button" class="text-xs font-bold uppercase text-[#8e8e93] hover:text-white">Kapat</button>
       </div>
 
@@ -320,7 +499,7 @@
               <span id="bg-suppress-tag" class="text-[9px] font-black bg-[#ceff00] text-black px-1.5 py-0.5 uppercase">AKTİF</span>
             </div>
             <div class="text-[11px] text-white/90 mt-1">
-              Sesini kesmeden tesbih şıkırtısı, tabak/bardak koyma ve yere düşme darbelerini bastırır.
+              Tabak koyma, bardak masaya vurma ve tesbih şıkırtısı gibi ani darbeleri lookahead kalkanıyla keser; konuşma dışı uğultuyu susturur.
             </div>
           </div>
           <input id="opt-bg-suppress" type="checkbox" checked class="accent-[#ceff00] w-5 h-5 shrink-0 cursor-pointer" />
@@ -328,23 +507,26 @@
 
         <div class="bg-black border border-[#262626] p-3 space-y-2">
           <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-[#8e8e93]">
-            <span>Bastırma Gücü</span>
-            <span id="bg-strength-label" class="font-mono text-[#ceff00]">ORTA</span>
+            <span>Bastırma Hassasiyeti (Darbe Eşiği)</span>
+            <span id="bg-strength-label" class="font-mono text-[#ceff00]">YÜKSEK</span>
           </div>
-          <input id="bg-strength-slider" type="range" min="1" max="3" step="1" value="2" class="volt-slider w-full" />
+          <input id="bg-strength-slider" type="range" min="1" max="3" step="1" value="3" class="volt-slider w-full" />
         </div>
 
         <div>
           <div class="flex justify-between text-[10px] font-bold uppercase tracking-widest text-[#8e8e93] mb-1.5">
-            <span>İletilen Ses Seviyesi</span><span id="mic-level-label" class="font-mono text-white">0%</span>
+            <span>İletilen Ses Seviyesi</span>
+            <span id="mic-level-label" class="font-mono text-white">0%</span>
           </div>
-          <div class="w-full h-2 bg-black border border-[#262626]"><div id="mic-level-bar" class="h-full bg-[#ceff00] w-0 transition-[width] duration-75"></div></div>
+          <div class="w-full h-2 bg-black border border-[#262626]">
+            <div id="mic-level-bar" class="h-full bg-[#ceff00] w-0 transition-[width] duration-75"></div>
+          </div>
         </div>
 
         <div class="flex items-center justify-between bg-black border border-[#262626] px-3 py-2.5">
           <div>
             <div class="font-bold text-xs text-white">Canlı Test (Loopback)</div>
-            <div class="text-[10px] text-[#8e8e93]">Konuş ve masaya vurarak farkı kulaklıkla dinle</div>
+            <div class="text-[10px] text-[#8e8e93]">Kulaklıkla tabak, bardak veya tesbih testini anında duy</div>
           </div>
           <button id="toggle-loopback-btn" type="button" class="px-3 py-1 bg-[#161616] border border-[#262626] text-[10px] font-black uppercase text-white hover:border-[#ceff00]">Başlat</button>
         </div>
@@ -357,147 +539,110 @@
     </div>
   </div>
 
-  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-white text-black border border-black text-xs font-extrabold uppercase tracking-wider px-4 py-3 shadow-2xl"></div>
+  <div id="toast" class="fixed bottom-5 right-5 z-50 hidden bg-white text-black border border-black text-xs font-extrabold uppercase tracking-wider px-4 py-3 shadow-2xl">Davet linki kopyalandı!</div>
   <div id="remote-audios" style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;"></div>
 
   <script>
-    // --- 1. GERÇEK KONTROL ZİNCİRİ ---
-    (function initBoot() {
+    (function initRealBootPreloader() {
       const preloader = document.getElementById('boot-preloader');
-      if (!preloader) return;
       const bar = document.getElementById('boot-progress-bar');
       const pctEl = document.getElementById('boot-percent-label');
       const stageEl = document.getElementById('boot-stage-label');
       const detailEl = document.getElementById('boot-detail-label');
+      if (!preloader || !bar || !pctEl || !stageEl || !detailEl) return;
 
-      const withTimeout = (promise, ms, fallbackVal) =>
-        Promise.race([
-          Promise.resolve().then(promise),
-          new Promise((resolve) => setTimeout(() => resolve(fallbackVal), ms))
-        ]);
+      const totalSteps = 5;
+      let completedSteps = 0;
+      let dismissed = false;
 
-      const setItem = (key, statusText, state) => {
-        const badge = preloader.querySelector(`[data-boot-item="${key}"] span:last-child`);
-        if (!badge) return;
-        badge.textContent = statusText;
-        badge.className = state === 'ok'
-          ? 'text-[#ceff00] font-bold'
-          : state === 'warn'
-            ? 'text-amber-300 font-bold'
-            : 'text-red-400 font-bold';
-      };
-
-      const checks = [
-        {
-          key: 'dom',
-          label: 'DOM & Stil Katmanı',
-          run: async () => {
-            if (document.readyState !== 'complete') {
-              await new Promise((r) => window.addEventListener('load', r, { once: true }));
-            }
-            const ok = !!(document.getElementById('lobby-screen') && document.getElementById('app-screen'));
-            return ok ? { status: 'HAZIR', state: 'ok' } : { status: 'EKSİK', state: 'err' };
-          }
-        },
-        {
-          key: 'tailwind',
-          label: 'Tailwind CSS',
-          run: async () => {
-            const probe = document.createElement('div');
-            probe.className = 'hidden';
-            document.body.appendChild(probe);
-            const isHiddenApplied = getComputedStyle(probe).display === 'none';
-            probe.remove();
-            return (typeof tailwind !== 'undefined' || isHiddenApplied)
-              ? { status: 'YÜKLENDİ', state: 'ok' }
-              : { status: 'YEDEK', state: 'warn' };
-          }
-        },
-        {
-          key: 'mqtt',
-          label: 'MQTT Sinyal İstemcisi',
-          run: async () => {
-            if (typeof mqtt === 'undefined' || typeof mqtt.connect !== 'function') {
-              return { status: 'YOK', state: 'err' };
-            }
-            const reachable = await withTimeout(() => new Promise((resolve) => {
-              let settled = false;
-              const finish = (val) => {
-                if (settled) return;
-                settled = true;
-                try { ws.close(); } catch (_) {}
-                resolve(val);
-              };
-              const ws = new WebSocket('wss://broker.emqx.io:8084/mqtt');
-              ws.onopen = () => finish(true);
-              ws.onerror = () => finish(false);
-              ws.onclose = () => finish(false);
-            }), 2500, false);
-            return reachable ? { status: 'ERİŞİLEBİLİR', state: 'ok' } : { status: 'YEDEK MOD', state: 'warn' };
-          }
-        },
-        {
-          key: 'fonts',
-          label: 'Yazı Tipleri (Inter)',
-          run: async () => {
-            if (!document.fonts?.ready) return { status: 'ATLANDI', state: 'warn' };
-            await withTimeout(() => document.fonts.ready, 2000, null);
-            const loaded = [...document.fonts].some((f) => f.status === 'loaded');
-            return loaded ? { status: 'HAZIR', state: 'ok' } : { status: 'SİSTEM', state: 'warn' };
-          }
-        },
-        {
-          key: 'rtc',
-          label: 'WebRTC & Medya API',
-          run: async () => {
-            const hasRtc = typeof window.RTCPeerConnection === 'function';
-            const hasMedia = !!navigator.mediaDevices?.enumerateDevices;
-            if (!hasRtc || !hasMedia) return { status: 'KISITLI', state: 'err' };
-            const devices = await withTimeout(() => navigator.mediaDevices.enumerateDevices(), 1500, []);
-            const hasMic = devices.some((d) => d.kind === 'audioinput');
-            return hasMic ? { status: 'MİKROFON OK', state: 'ok' } : { status: 'İZİN/CİHAZ BEKLİYOR', state: 'warn' };
-          }
+      function setItemState(key, statusText, ok = true) {
+        const li = preloader.querySelector(`[data-boot-item="${key}"]`);
+        const badge = li?.lastElementChild;
+        if (badge) {
+          badge.textContent = statusText;
+          badge.className = ok ? 'text-[#ceff00] font-bold' : 'text-[#8e8e93]';
         }
-      ];
-
-      (async () => {
-        let completed = 0;
-        for (const item of checks) {
-          stageEl.textContent = `${item.label} kontrol ediliyor...`;
-          let result = { status: 'HATA', state: 'err' };
-          try { result = await item.run(); } catch (_) {}
-          completed += 1;
-          const pct = Math.round((completed / checks.length) * 100);
-          setItem(item.key, result.status, result.state);
-          bar.style.width = `${pct}%`;
-          pctEl.textContent = `${pct}%`;
-          detailEl.textContent = `${completed} / ${checks.length} kontrol tamamlandı`;
-        }
-        stageEl.textContent = 'Kontroller tamamlandı';
-        preloader.classList.add('opacity-0', 'pointer-events-none');
-        setTimeout(() => preloader.remove(), 400);
-      })();
+      }
+      function renderProgress(label, detail) {
+        const pct = Math.max(0, Math.min(100, Math.round((completedSteps / totalSteps) * 100)));
+        bar.style.width = pct + '%';
+        pctEl.textContent = pct + '%';
+        if (label) stageEl.textContent = label;
+        if (detail) detailEl.textContent = detail;
+      }
+      function finishStep(key, statusText, ok, label) {
+        completedSteps = Math.min(totalSteps, completedSteps + 1);
+        setItemState(key, statusText, ok);
+        renderProgress(label, `${completedSteps} / ${totalSteps} kontrol tamamlandı`);
+      }
+      function hidePreloader() {
+        if (dismissed) return;
+        dismissed = true;
+        completedSteps = totalSteps;
+        renderProgress('Hazır', '5 / 5 kontrol tamamlandı');
+        setTimeout(() => {
+          preloader.classList.add('opacity-0', 'pointer-events-none');
+          setTimeout(() => preloader.remove(), 520);
+        }, 180);
+      }
+      function checkScriptLoaded(selector, timeoutMs = 4500) {
+        const el = document.querySelector(selector);
+        if (!el) return Promise.resolve(false);
+        if (el.dataset.loaded === '1') return Promise.resolve(true);
+        return new Promise((resolve) => {
+          let done = false;
+          const finish = (ok) => { if (done) return; done = true; clearTimeout(timer); resolve(ok); };
+          const timer = setTimeout(() => finish(false), timeoutMs);
+          el.addEventListener('load', () => { el.dataset.loaded = '1'; finish(true); }, { once: true });
+          el.addEventListener('error', () => finish(false), { once: true });
+        });
+      }
+      async function runRealBootChecks() {
+        renderProgress('DOM ve stil katmanı kontrol ediliyor...', '0 / 5 kontrol tamamlandı');
+        if (document.readyState !== 'complete') await new Promise((r) => window.addEventListener('load', r, { once: true }));
+        finishStep('dom', 'HAZIR', true, 'Tailwind CSS kontrol ediliyor...');
+        const twOk = await checkScriptLoaded('script[src*="cdn.tailwindcss.com"]', 3500);
+        finishStep('tailwind', twOk ? 'YÜKLENDİ' : 'YEDEK', twOk, 'MQTT istemcisi kontrol ediliyor...');
+        const mqttOk = (typeof mqtt !== 'undefined') || await checkScriptLoaded('script[src*="unpkg.com/mqtt"]', 4500);
+        finishStep('mqtt', mqttOk ? 'HAZIR' : 'EKSİK', mqttOk, 'Yazı tipleri kontrol ediliyor...');
+        const fontPromise = document.fonts?.ready ? Promise.race([document.fonts.ready.then(() => true).catch(() => false), new Promise(r => setTimeout(() => r(false), 2500))]) : Promise.resolve(true);
+        finishStep('fonts', (await fontPromise) ? 'HAZIR' : 'ZAMAN AŞIMI', true, 'WebRTC & medya API kontrol ediliyor...');
+        const hasMedia = !!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia);
+        const hasRtc = typeof RTCPeerConnection !== 'undefined';
+        finishStep('rtc', (hasMedia && hasRtc) ? 'HAZIR' : 'KISITLI', hasMedia && hasRtc, 'Yükleme tamamlandı');
+        hidePreloader();
+      }
+      document.querySelectorAll('script[src]').forEach((s) => s.addEventListener('load', () => { s.dataset.loaded = '1'; }, { once: true }));
+      runRealBootChecks();
+      setTimeout(hidePreloader, 8000);
     })();
 
-    // --- 2. KONUŞMA ÖNCELİKLİ DARBE BASTIRMA WORKLET ---
+    const STORAGE_KEY = 'blah_chat_v016_bg_suppress_prefs';
+    const TOPIC_PREFIX = 'blahchat/v16';
+    const ALLOWED_CHANNELS = ['genel', 'oyun', 'muzik'];
+    const ALLOWED_COLORS = ['#ffffff', '#ceff00', '#a1a1aa', '#52525b', '#27272a'];
+    const MAX_ICE_QUEUE = 128;
+    const MAX_AUDIO_BYTES = 450 * 1024;
+    const MAX_AUDIO_MS = 30000;
+    const VOICE_CHANNEL_SLUGS = { 'Ana Kadro': 'ana-kadro', 'Maç / Oyun': 'mac-oyun', 'Dinlenme': 'dinlenme' };
+    const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
+    const ICE_SERVERS = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
+    const VOICE_LOCK_TTL_MS = 4000;
+
     const BG_SUPPRESS_WORKLET_CODE = `
       class BgSuppressProcessor extends AudioWorkletProcessor {
         constructor() {
           super();
-          this.enabled = true;
-          this.strength = 2;
+          this.enabled = true; this.strength = 3;
           const sr = sampleRate || 48000;
-          this.delayLen = Math.max(256, Math.round(sr * 0.018));
-          this.buf = new Float32Array(this.delayLen);
-          this.idx = 0;
-          this.rmsFast = 0;
-          this.rmsSlow = 0.01;
-          this.noiseFloor = 0.005;
-          this.gain = 1;
-          this.speechHold = 0;
-          this.hitHold = 0;
-          this.meterCounter = 0;
-          this.meterPeak = 0;
+          this.delayLen = Math.max(256, Math.round(sr * 0.022));
+          this.buf = new Float32Array(this.delayLen); this.idx = 0;
+          this.envFast = 0; this.envSlow = 0; this.noiseFloor = 0.004; this.gain = 1;
+          this.speechHold = 0; this.transientHold = 0;
+          this.hpX1 = 0; this.hpY1 = 0;
+          const rc = 1 / (2 * Math.PI * 75); const dt = 1 / sr;
+          this.hpAlpha = rc / (rc + dt);
+          this.meterCounter = 0; this.meterPeak = 0;
           this.port.onmessage = (e) => {
             const d = e.data || {};
             if (typeof d.enabled === 'boolean') this.enabled = d.enabled;
@@ -509,51 +654,43 @@
           if (!inp || !out) return true;
           const sr = sampleRate || 48000;
           if (!this.enabled) {
-            for (let i = 0; i < inp.length; i++) {
-              out[i] = inp[i];
-              const a = Math.abs(inp[i]);
-              if (a > this.meterPeak) this.meterPeak = a;
-            }
-            this.emitMeter(inp.length, true);
-            return true;
+            for (let i = 0; i < inp.length; i++) { out[i] = inp[i]; this.meterPeak = Math.max(this.meterPeak, Math.abs(inp[i])); }
+            this.emitMeter(inp.length, true); return true;
           }
-          const speechHoldSamples = Math.round(sr * 0.42);
-          const hitHoldSamples = Math.round(sr * 0.075);
-          const floorGain = this.strength === 3 ? 0.04 : (this.strength === 2 ? 0.09 : 0.16);
-          const hitGain = this.strength === 3 ? 0.08 : (this.strength === 2 ? 0.16 : 0.28);
-          const hitRatio = this.strength === 3 ? 3.2 : (this.strength === 2 ? 3.8 : 4.5);
-
+          const spikeRatio = this.strength === 3 ? 1.55 : (this.strength === 2 ? 1.85 : 2.25);
+          const spikeMinAmp = this.strength === 3 ? 0.045 : (this.strength === 2 ? 0.075 : 0.12);
+          const transientGainFloor = this.strength === 3 ? 0.003 : (this.strength === 2 ? 0.015 : 0.05);
+          const floorGain = this.strength === 3 ? 0.002 : (this.strength === 2 ? 0.01 : 0.03);
+          const holdSamples = Math.round(sr * 0.16);
+          const transHoldSamples = Math.round(sr * 0.095);
           for (let i = 0; i < inp.length; i++) {
             const x = inp[i];
-            const delayed = this.buf[this.idx];
-            this.buf[this.idx] = x;
-            this.idx = (this.idx + 1) % this.delayLen;
-            const absX = Math.abs(x);
-            this.rmsFast = Math.sqrt(this.rmsFast * this.rmsFast * 0.94 + x * x * 0.06);
-            this.rmsSlow = Math.sqrt(this.rmsSlow * this.rmsSlow * 0.996 + x * x * 0.004);
-            const voiceThreshold = Math.max(this.noiseFloor * 2.1, 0.009);
-            const looksLikeSpeech = this.rmsFast > voiceThreshold && this.rmsFast < this.rmsSlow * 3.1;
-            const isSharpHit = absX > 0.09 && this.rmsFast > this.rmsSlow * hitRatio && !looksLikeSpeech;
-
-            if (looksLikeSpeech) { this.speechHold = speechHoldSamples; this.hitHold = 0; }
-            else if (isSharpHit && this.speechHold < Math.round(sr * 0.12)) { this.hitHold = hitHoldSamples; }
-
-            if (this.speechHold === 0 && this.hitHold === 0 && this.rmsFast < this.noiseFloor * 2.0 + 0.008) {
-              this.noiseFloor = Math.min(0.04, Math.max(0.002, this.noiseFloor * 0.999 + this.rmsFast * 0.001));
+            const hp = this.hpAlpha * (this.hpY1 + x - this.hpX1);
+            this.hpX1 = x; this.hpY1 = hp;
+            const delayed = this.buf[this.idx]; this.buf[this.idx] = hp; this.idx = (this.idx + 1) % this.delayLen;
+            const absX = Math.abs(hp);
+            this.envFast = absX > this.envFast ? this.envFast + (absX - this.envFast) * 0.45 : this.envFast + (absX - this.envFast) * 0.035;
+            this.envSlow = this.envSlow + (absX - this.envSlow) * 0.0022;
+            const isTransient = absX > spikeMinAmp && this.envFast > this.envSlow * spikeRatio && this.envFast > this.noiseFloor * 4.2;
+            if (isTransient) this.transientHold = transHoldSamples;
+            const voiceGate = Math.max(this.noiseFloor * (this.strength === 3 ? 3.4 : 2.6), 0.014);
+            if (absX > voiceGate && !isTransient && this.transientHold === 0) this.speechHold = holdSamples;
+            if (this.speechHold === 0 && this.transientHold === 0 && absX < this.noiseFloor * 2.5 + 0.012) {
+              this.noiseFloor = Math.max(0.0015, Math.min(0.05, this.noiseFloor * 0.9992 + absX * 0.0008));
             }
-            let targetGain = this.speechHold > 0 ? (this.speechHold--, 1.0) : (this.hitHold > 0 ? (this.hitHold--, hitGain) : floorGain);
-            this.gain += (targetGain - this.gain) * (targetGain < this.gain ? 0.25 : 0.045);
-            out[i] = Math.max(-0.95, Math.min(0.95, delayed * this.gain));
-            const yAbs = Math.abs(out[i]);
-            if (yAbs > this.meterPeak) this.meterPeak = yAbs;
+            let targetGain = this.transientHold > 0 ? (this.transientHold--, transientGainFloor) : (this.speechHold > 0 ? (this.speechHold--, 1.0) : floorGain);
+            this.gain += (targetGain - this.gain) * (targetGain < this.gain ? 0.32 : 0.014);
+            const y = Math.max(-0.95, Math.min(0.95, delayed * this.gain));
+            out[i] = y;
+            this.meterPeak = Math.max(this.meterPeak, Math.abs(y));
           }
-          this.emitMeter(inp.length, this.speechHold > 0);
+          this.emitMeter(inp.length, this.speechHold > 0 && this.transientHold === 0);
           return true;
         }
         emitMeter(n, open) {
           this.meterCounter += n;
           if (this.meterCounter >= 2048) {
-            this.port.postMessage({ level: Math.min(100, Math.round(this.meterPeak * 260)), open });
+            this.port.postMessage({ level: Math.min(100, Math.round(this.meterPeak * 280)), open });
             this.meterCounter = 0; this.meterPeak = 0;
           }
         }
@@ -561,44 +698,154 @@
       registerProcessor('bg-suppress-processor', BgSuppressProcessor);
     `;
 
-    // --- 3. DURUM, MQTT & WEBRTC ---
-    const STORAGE_KEY = 'blah_chat_v017_prefs';
-    const TOPIC_PREFIX = 'blahchat/v17';
-    const ALLOWED_CHANNELS = ['genel', 'oyun', 'muzik'];
-    const ALLOWED_COLORS = ['#ffffff', '#ceff00', '#a1a1aa', '#52525b', '#27272a'];
-    const VOICE_CHANNEL_SLUGS = { 'Ana Kadro': 'ana-kadro', 'Maç / Oyun': 'mac-oyun', 'Dinlenme': 'dinlenme' };
-    const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
-    const ICE_SERVERS = { iceServers: [{ urls: 'stun:stun.l.google.com:19302' }, { urls: 'stun:stun1.l.google.com:19302' }] };
-
-    const prefs = (() => { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch (_) { return {}; } })();
+    const prefs = loadPrefs();
     const myId = 'u_' + Math.random().toString(36).substring(2, 10);
-    let myName = prefs.name || '', myColor = ALLOWED_COLORS.includes(prefs.color) ? prefs.color : '#ffffff';
-    let myStatus = prefs.status || 'Müsait', roomCode = '';
+    let myName = prefs.name || '', myColor = sanitizeColor(prefs.color || '#ffffff'), myStatus = prefs.status || 'Müsait', roomCode = '';
     let activeTextChannel = 'genel', activeVoiceChannel = null;
     let isMuted = false, isDeafened = !!prefs.deafened, isSpeaking = false, pushToTalk = !!prefs.ptt, soundEnabled = prefs.sound !== false;
     let selectedMicId = prefs.micId || '', selectedOutputId = prefs.outputId || '';
-    const bgSuppressPrefs = { enabled: prefs.bgSuppress !== false, strength: prefs.bgStrength || 2 };
+    let screenVolume = typeof prefs.screenVolume === 'number' ? Math.max(0, Math.min(100, prefs.screenVolume)) : 100;
+    const userVolumes = prefs.userVolumes || {};
+    const bgSuppressPrefs = { enabled: prefs.bgSuppress !== false, strength: typeof prefs.bgStrength === 'number' ? Math.max(1, Math.min(3, prefs.bgStrength)) : 3 };
 
-    let sessionStart = null, sessionTimerInterval = null, toastTimer = null, mqttClient = null, heartbeatTimer = null;
-    let isLeavingRoom = false, localStream = null, rawMicStream = null, screenStream = null;
-    let dspContext = null, dspNodes = [], bgSuppressNode = null, loopbackGain = null, loopbackEnabled = false;
-    let myStreamSeq = 0, sharedBeepCtx = null;
+    let sessionStart = null, sessionTimerInterval = null, toastTimer = null, mqttClient = null, heartbeatTimer = null, fallbackTimer = null, reconnectTimer = null, offlineFallbackTimer = null;
+    let currentBrokerIndex = 0, consecutiveBrokerFailures = 0, myStreamSeq = 0, isLeavingRoom = false, cleanupDone = false;
+    let localStream = null, rawMicStream = null, screenStream = null, dspContext = null, dspNodes = [], bgSuppressNode = null, loopbackGain = null, loopbackEnabled = false;
+    let mediaRecorder = null, recorderStream = null, audioChunks = [], recorderAutoStopTimer = null, isRecordingAudio = false;
+    let clipRecorder = null, clipChunks = [], clipAudioCtx = null, clipStream = null, clipOwnedScreenStream = null, isClipRecording = false;
+    let sharedBeepCtx = null, watchingStreamOwnerId = null, watchSeq = 0, replyingTo = null, activeProfileUserId = null, activeDmPeerId = null;
+    const dmThreads = {}, dmUnread = {}, members = {}, activeStreams = {}, channelMessages = { genel: [], oyun: [], muzik: [] }, deletedMsgIds = new Set(), unreadCounts = { genel: 0, oyun: 0, muzik: 0 };
+    const voicePeers = {}, voiceMakingOffer = {}, voiceAnswering = {}, voiceIceQueue = {}, voiceResetTimers = {}, voiceNegotiationLock = {}, voiceLockTimers = {};
+    const streamPeers = {}, streamMakingOffer = {}, streamAnswering = {}, streamIceQueue = {}, viewerMediaStreams = {}, stoppedStreamOwners = new Map();
 
-    const members = {}, channelMessages = { genel: [], oyun: [], muzik: [] }, voicePeers = {}, voiceIceQueue = {};
+    function isAllowedChannel(ch) { return ALLOWED_CHANNELS.includes(String(ch || '')); }
+    function sanitizeColor(hex) { return ALLOWED_COLORS.includes(String(hex || '').toLowerCase()) ? String(hex).toLowerCase() : '#ffffff'; }
+    function safeName(val, fallback = 'Üye') { return String(val || '').trim().slice(0, 20) || fallback; }
+    function safeInitial(val) { const s = String(val || '').trim(); return s ? s[0].toUpperCase() : '?'; }
+    function streamKey(role, peerId) { return `${role}_${peerId}`; }
+    function shouldInitiateCall(remoteId) { return String(myId) < String(remoteId); }
+    function isPolitePeer(remoteId) { return !shouldInitiateCall(remoteId); }
+    function voiceSlug(ch) { return VOICE_CHANNEL_SLUGS[ch] || String(ch).toLowerCase().replace(/[^a-z0-9]+/g, '-'); }
+    function isSafeImageDataUrl(url) { return /^data:image\/(png|jpeg|webp|gif);base64,[A-Za-z0-9+/=]+$/i.test(String(url || '')); }
+    function isSafeAudioDataUrl(url) { return /^data:audio\/(webm|ogg|mp4|mpeg)(?:;[^;,]+)*;base64,[A-Za-z0-9+/=]+$/i.test(String(url || '')); }
+    function loadPrefs() { try { return JSON.parse(localStorage.getItem(STORAGE_KEY) || '{}'); } catch { return {}; } }
+    function savePrefs() {
+      try {
+        localStorage.setItem(STORAGE_KEY, JSON.stringify({ name: myName, color: myColor, status: myStatus, ptt: pushToTalk, deafened: isDeafened, sound: soundEnabled, micId: selectedMicId, outputId: selectedOutputId, screenVolume, userVolumes, bgSuppress: bgSuppressPrefs.enabled, bgStrength: bgSuppressPrefs.strength }));
+      } catch {}
+    }
 
-    const savePrefs = () => { try { localStorage.setItem(STORAGE_KEY, JSON.stringify({ name: myName, color: myColor, status: myStatus, ptt: pushToTalk, deafened: isDeafened, sound: soundEnabled, micId: selectedMicId, outputId: selectedOutputId, bgSuppress: bgSuppressPrefs.enabled, bgStrength: bgSuppressPrefs.strength })); } catch (_) {} };
-    const safeName = (v, f = 'Üye') => (String(v || '').trim() || f).slice(0, 20);
-    const safeInitial = (v) => (String(v || '').trim()[0] || '?').toUpperCase();
-    const getAvatarTextColor = (h) => ['#ffffff', '#ceff00', '#a1a1aa'].includes(h) ? '#000000' : '#ffffff';
-    const voiceSlug = (ch) => VOICE_CHANNEL_SLUGS[ch] || ch.toLowerCase().replace(/[^a-z0-9]+/g, '-');
-    const escapeHtml = (s) => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-    const shouldInitiateCall = (id) => String(myId) < String(id);
-    const streamKey = (r, id) => `${r}_${id}`;
-
-    const lobbyScreen = document.getElementById('lobby-screen'), appScreen = document.getElementById('app-screen');
-    const usernameInput = document.getElementById('username-input'), roomCodeInput = document.getElementById('room-code-input');
-    const screenStage = document.getElementById('screen-stage'), screenVideo = document.getElementById('screen-video');
+    const screenStage = document.getElementById('screen-stage');
+    const screenVideo = document.getElementById('screen-video');
     const audioModal = document.getElementById('audio-settings-modal');
+    const profileModal = document.getElementById('profile-modal');
+    const dmModal = document.getElementById('dm-modal');
+    const lightboxModal = document.getElementById('lightbox-modal');
+    const lightboxImg = document.getElementById('lightbox-img');
+
+    function showToast(msg, isAlert = false) {
+      const toast = document.getElementById('toast');
+      clearTimeout(toastTimer);
+      toast.textContent = msg;
+      toast.className = `fixed bottom-5 right-5 z-[110] text-xs font-extrabold uppercase tracking-wider px-4 py-3 shadow-2xl ${isAlert ? 'bg-[#ceff00] text-black' : 'bg-white text-black'}`;
+      toast.classList.remove('hidden');
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 3000);
+    }
+
+    // --- EKRAN / PENCERE / SEKME SEÇİCİ + TAM EKRAN ---
+    async function toggleScreenFullscreen() {
+      if (!screenStage || screenStage.classList.contains('hidden')) return;
+      const isFs = document.fullscreenElement === screenStage || screenStage.classList.contains('focus-fullscreen');
+      if (isFs) {
+        screenStage.classList.remove('focus-fullscreen');
+        if (document.fullscreenElement && document.exitFullscreen) {
+          try { await document.exitFullscreen(); } catch {}
+        }
+        return;
+      }
+      if (screenStage.requestFullscreen) {
+        try { await screenStage.requestFullscreen(); return; } catch {}
+      }
+      screenStage.classList.add('focus-fullscreen');
+    }
+
+    document.addEventListener('fullscreenchange', () => {
+      if (!document.fullscreenElement) screenStage.classList.remove('focus-fullscreen');
+    });
+
+    async function startScreenShare() {
+      if (!activeVoiceChannel) return showToast('Önce bir ses odasına gir!', true);
+      if (!navigator.mediaDevices?.getDisplayMedia) return showToast('Bu tarayıcı ekran paylaşımını desteklemiyor!', true);
+      if (!window.isSecureContext) return showToast('Ekran seçici için HTTPS veya localhost gerekir!', true);
+      const is1080 = document.getElementById('screen-quality-select').value === '1080x60';
+      const displayOpts = {
+        video: { width: { ideal: is1080 ? 1920 : 1280 }, height: { ideal: is1080 ? 1080 : 720 }, frameRate: { ideal: is1080 ? 60 : 30 }, displaySurface: 'window' },
+        audio: true
+      };
+      try {
+        try { screenStream = await navigator.mediaDevices.getDisplayMedia(displayOpts); }
+        catch { delete displayOpts.video.displaySurface; screenStream = await navigator.mediaDevices.getDisplayMedia({ ...displayOpts, audio: false }); }
+        stoppedStreamOwners.delete(myId); myStreamSeq += 1;
+        activeStreams[myId] = { ownerId: myId, ownerName: safeName(myName), quality: is1080 ? '1080p60' : '720p30', viewers: [], hasAudio: screenStream.getAudioTracks().length > 0, seq: myStreamSeq };
+        if (members[myId]) members[myId].sharingScreen = true;
+        document.getElementById('share-screen-btn').textContent = 'Yayını Kapat';
+        publishSignal({ type: 'stream_announce', stream: activeStreams[myId] });
+        renderMembers();
+        openOwnPreview();
+        screenStream.getVideoTracks()[0]?.addEventListener('ended', () => stopScreenShare({ allowSignal: true, qos: 1 }));
+      } catch (err) {
+        if (err?.name !== 'NotAllowedError') showToast('Yayın başlatılamadı!', true);
+      }
+    }
+
+    function openOwnPreview() {
+      if (!screenStream) return;
+      watchingStreamOwnerId = myId; resetScreenAudio(); screenStage.classList.remove('hidden');
+      document.getElementById('screen-badge').textContent = 'ÖNİZLEME';
+      document.getElementById('screen-owner-label').textContent = `${safeName(myName)} (Sen)`;
+      document.getElementById('screen-status-label').textContent = screenStream.getAudioTracks().length ? 'SES AKTİF' : 'SES YOK';
+      document.getElementById('stop-share-btn').classList.remove('hidden');
+      document.getElementById('leave-watch-btn').classList.add('hidden');
+      document.getElementById('screen-volume-wrap').classList.add('hidden');
+      updateViewerCountUi();
+      screenVideo.srcObject = screenStream; screenVideo.muted = true; screenVideo.play().catch(() => {});
+      renderMembers();
+    }
+
+    function stopScreenShare({ allowSignal = true, qos = 0 } = {}) {
+      stoppedStreamOwners.set(myId, Date.now());
+      if (screenStream) { screenStream.getTracks().forEach(t => t.stop()); screenStream = null; }
+      Object.keys(streamPeers).forEach(k => { if (k.startsWith('sender_')) { streamPeers[k]?.close(); delete streamPeers[k]; delete streamMakingOffer[k]; delete streamAnswering[k]; delete streamIceQueue[k]; } });
+      delete activeStreams[myId]; if (members[myId]) members[myId].sharingScreen = false;
+      document.getElementById('share-screen-btn').textContent = 'Yayın Aç';
+      if (allowSignal) publishSignal({ type: 'stream_stop' }, { allowWhileLeaving: true, qos });
+      if (watchingStreamOwnerId === myId) {
+        if (document.fullscreenElement === screenStage && document.exitFullscreen) document.exitFullscreen().catch(() => {});
+        screenStage.classList.remove('focus-fullscreen');
+        resetScreenAudio(); hideStage();
+      }
+      renderMembers();
+    }
+
+    document.getElementById('share-screen-btn').addEventListener('click', () => screenStream ? stopScreenShare({ allowSignal: true, qos: 1 }) : startScreenShare());
+    document.getElementById('stop-share-btn').addEventListener('click', () => stopScreenShare({ allowSignal: true, qos: 1 }));
+    document.getElementById('leave-watch-btn').addEventListener('click', leaveWatchStream);
+    document.getElementById('refresh-stream-btn').addEventListener('click', () => { if (watchingStreamOwnerId) watchStream(watchingStreamOwnerId, { bumpSeq: true }); });
+    document.getElementById('toggle-fullscreen-btn').addEventListener('click', toggleScreenFullscreen);
+    screenVideo.addEventListener('dblclick', toggleScreenFullscreen);
+
+    // --- DİĞER TEMEL İŞLEVLER ---
+    function openLightbox(src) { if (!isSafeImageDataUrl(src)) return; lightboxImg.src = src; lightboxModal.classList.remove('hidden'); }
+    function closeLightbox() { lightboxModal.classList.add('hidden'); lightboxImg.src = ''; }
+    document.getElementById('close-lightbox-btn').addEventListener('click', closeLightbox);
+    lightboxModal.addEventListener('click', (e) => { if (e.target === lightboxModal) closeLightbox(); });
+    window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !lightboxModal.classList.contains('hidden')) closeLightbox();
+      if (e.altKey && e.code === 'KeyR') { e.preventDefault(); toggleQuickClipRecord(); }
+      if (pushToTalk && activeVoiceChannel && document.activeElement.tagName !== 'INPUT' && e.code === 'KeyV') {
+        const mute = e.type === 'keyup'; isMuted = mute; localStream?.getAudioTracks().forEach(t => t.enabled = !mute); updateMicIcons();
+      }
+    });
 
     usernameInput.value = myName;
     document.querySelectorAll('.color-opt').forEach(btn => {
@@ -606,384 +853,323 @@
       btn.classList.toggle('ring-[#ceff00]', btn.dataset.color === myColor);
       btn.addEventListener('click', () => {
         document.querySelectorAll('.color-opt').forEach(b => b.classList.remove('ring-2', 'ring-[#ceff00]'));
-        btn.classList.add('ring-2', 'ring-[#ceff00]'); myColor = btn.dataset.color; savePrefs();
+        btn.classList.add('ring-2', 'ring-[#ceff00]'); myColor = sanitizeColor(btn.dataset.color); savePrefs();
       });
     });
+    const urlParams = new URLSearchParams(window.location.search);
+    if (urlParams.get('room')) roomCodeInput.value = urlParams.get('room').toUpperCase().trim();
 
-    const urlRoom = new URLSearchParams(window.location.search).get('room');
-    if (urlRoom) roomCodeInput.value = urlRoom.toUpperCase().trim();
-
-    function showToast(msg, alert = false) {
-      const t = document.getElementById('toast'); clearTimeout(toastTimer);
-      t.textContent = msg;
-      t.className = `fixed bottom-5 right-5 z-50 text-xs font-extrabold uppercase tracking-wider px-4 py-3 shadow-2xl ${alert ? 'bg-[#ceff00] text-black' : 'bg-white text-black'}`;
-      t.classList.remove('hidden'); toastTimer = setTimeout(() => t.classList.add('hidden'), 2800);
-    }
-    function playBeep(f = 620, d = 0.06) {
+    function playBeep(freq = 620, duration = 0.06) {
       if (!soundEnabled) return;
       try {
         if (!sharedBeepCtx) sharedBeepCtx = new (window.AudioContext || window.webkitAudioContext)();
-        const o = sharedBeepCtx.createOscillator(), g = sharedBeepCtx.createGain();
-        o.frequency.value = f; g.gain.value = 0.04; o.connect(g); g.connect(sharedBeepCtx.destination); o.start(); o.stop(sharedBeepCtx.currentTime + d);
-      } catch (_) {}
+        const osc = sharedBeepCtx.createOscillator(), gain = sharedBeepCtx.createGain();
+        osc.frequency.value = freq; gain.gain.value = 0.04; osc.connect(gain); gain.connect(sharedBeepCtx.destination); osc.start(); osc.stop(sharedBeepCtx.currentTime + duration);
+      } catch {}
     }
-    function publishSignal(payload, qos = 0) {
-      if (isLeavingRoom || !mqttClient?.connected || !roomCode) return;
-      try { mqttClient.publish(`${TOPIC_PREFIX}/${roomCode}/signal`, JSON.stringify({ senderId: myId, ...payload }), { qos }); } catch (_) {}
+    function generateRoomCode() { return 'BLAH-' + Array.from({ length: 4 }, () => 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'[Math.floor(Math.random() * 32)]).join(''); }
+    function getHostId() { const list = Object.values(members).sort((a, b) => (a.joinedAt - b.joinedAt) || String(a.id).localeCompare(String(b.id))); return list[0]?.id || myId; }
+    function getAvatarTextColor(bgHex) { return ['#ffffff', '#ceff00', '#a1a1aa'].includes(sanitizeColor(bgHex)) ? '#000000' : '#ffffff'; }
+    function escapeHtml(str) { return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s])); }
+    function isStreamStopped(ownerId) { const ts = stoppedStreamOwners.get(ownerId); if (!ts) return false; if (Date.now() - ts > 15000) { stoppedStreamOwners.delete(ownerId); return false; } return true; }
+
+    function setConnectionStatus(live) {
+      const dot = document.getElementById('conn-dot'), lbl = document.getElementById('conn-label');
+      if (!dot || !lbl) return;
+      dot.className = `w-1.5 h-1.5 rounded-full ${live ? 'bg-[#ceff00]' : 'bg-[#8e8e93]'}`;
+      lbl.textContent = live ? 'CANLI' : 'KOPUK';
+    }
+    function startSessionTimer() {
+      if (sessionTimerInterval) return;
+      sessionTimerInterval = setInterval(() => {
+        if (!sessionStart) return;
+        const d = Math.floor((Date.now() - sessionStart) / 1000);
+        document.getElementById('session-timer').textContent = `${String(Math.floor(d / 60)).padStart(2, '0')}:${String(d % 60).padStart(2, '0')}`;
+      }, 1000);
     }
 
-    function connectToRoom(code) {
-      isLeavingRoom = false; roomCode = code;
+    document.getElementById('create-room-btn').addEventListener('click', () => {
+      if (!usernameInput.value.trim()) return showToast('Lütfen üye adını gir!', true);
+      if (typeof mqtt === 'undefined') return showToast('MQTT yüklenemedi!', true);
+      myName = usernameInput.value.trim(); savePrefs(); roomCode = generateRoomCode(); isLeavingRoom = false; cleanupDone = false; connectToRoom(0);
+    });
+    document.getElementById('join-room-btn').addEventListener('click', () => {
+      const code = roomCodeInput.value.trim().toUpperCase();
+      if (!usernameInput.value.trim()) return showToast('Lütfen üye adını gir!', true);
+      if (!code || code.length < 4) return showToast('Geçerli bir oda kodu gir!', true);
+      if (typeof mqtt === 'undefined') return showToast('MQTT yüklenemedi!', true);
+      myName = usernameInput.value.trim(); savePrefs(); roomCode = code.startsWith('BLAH-') ? code : 'BLAH-' + code; isLeavingRoom = false; cleanupDone = false; connectToRoom(0);
+    });
+    document.getElementById('cancel-connect-btn').addEventListener('click', () => { clearTimeout(fallbackTimer); clearTimeout(reconnectTimer); isLeavingRoom = true; mqttClient?.end(true); document.getElementById('lobby-status').classList.add('hidden'); });
+
+    function connectToRoom(brokerIndex = 0) {
+      currentBrokerIndex = brokerIndex % BROKERS.length;
+      mqttClient?.removeAllListeners(); mqttClient?.end(true);
       document.getElementById('lobby-status').classList.remove('hidden');
-      document.getElementById('lobby-status-text').textContent = `${roomCode} bağlanıyor...`;
-      const client = mqtt.connect(BROKERS[0], { clientId: 'blah_' + myId + '_' + Math.random().toString(16).slice(2, 6), clean: true, reconnectPeriod: 2000 });
+      document.getElementById('lobby-status-text').textContent = `${roomCode} OTURUMUNA BAĞLANILIYOR...`;
+      const client = mqtt.connect(BROKERS[currentBrokerIndex], { clientId: 'blah_' + myId + '_' + Math.random().toString(16).slice(2, 8), clean: true, connectTimeout: 6000, reconnectPeriod: 0 });
       mqttClient = client;
-
+      let connectedOnce = false;
+      fallbackTimer = setTimeout(() => { if (!connectedOnce && !isLeavingRoom) connectToRoom(currentBrokerIndex + 1); }, 6500);
       client.on('connect', () => {
-        sessionStart = sessionStart || Date.now();
-        sessionTimerInterval = sessionTimerInterval || setInterval(() => {
-          const s = Math.floor((Date.now() - sessionStart) / 1000);
-          document.getElementById('session-timer').textContent = `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-        }, 1000);
-        client.subscribe(`${TOPIC_PREFIX}/${roomCode}/signal`);
-        client.subscribe(`${TOPIC_PREFIX}/${roomCode}/chat`);
+        if (isLeavingRoom || mqttClient !== client) return;
+        connectedOnce = true; clearTimeout(fallbackTimer); sessionStart = sessionStart || Date.now(); startSessionTimer(); setConnectionStatus(true);
+        client.subscribe(`${TOPIC_PREFIX}/${roomCode}/signal`); client.subscribe(`${TOPIC_PREFIX}/${roomCode}/chat`);
         members[myId] = { id: myId, name: safeName(myName), color: myColor, status: myStatus, voiceChannel: activeVoiceChannel, muted: isMuted, speaking: false, sharingScreen: !!screenStream, joinedAt: Date.now(), lastSeen: Date.now() };
         window.history.replaceState({}, '', `${window.location.pathname}?room=${roomCode}`);
-        lobbyScreen.classList.add('hidden'); appScreen.classList.remove('hidden');
-        document.getElementById('room-badge').textContent = roomCode;
-        document.getElementById('top-room-code').textContent = roomCode;
-        document.getElementById('my-name-display').textContent = safeName(myName);
+        document.getElementById('lobby-screen').classList.add('hidden'); document.getElementById('app-screen').classList.remove('hidden');
+        document.getElementById('room-badge').textContent = roomCode; document.getElementById('top-room-code').textContent = roomCode;
+        document.getElementById('my-name-display').textContent = safeName(myName); document.getElementById('status-select').value = myStatus;
         const av = document.getElementById('my-avatar'); av.textContent = safeInitial(myName); av.style.backgroundColor = myColor; av.style.color = getAvatarTextColor(myColor);
         syncBgSuppressUi(); renderChatMessages({ forceBottom: true }); renderMembers();
         publishSignal({ type: 'join', member: members[myId] });
-
         clearInterval(heartbeatTimer);
         heartbeatTimer = setInterval(() => {
-          if (!members[myId]) return;
+          if (isLeavingRoom || !mqttClient?.connected || !members[myId]) return;
           Object.assign(members[myId], { lastSeen: Date.now(), voiceChannel: activeVoiceChannel, muted: isMuted, speaking: isSpeaking, status: myStatus, sharingScreen: !!screenStream });
           publishSignal({ type: 'heartbeat', member: members[myId] });
-          const now = Date.now(); let changed = false;
-          for (const id of Object.keys(members)) {
-            if (id !== myId && now - members[id].lastSeen > 12000) { delete members[id]; closeVoicePeer(id); changed = true; }
-          }
-          if (changed) renderMembers();
         }, 3500);
       });
-
       client.on('message', (topic, payload) => {
+        if (isLeavingRoom || mqttClient !== client) return;
         try {
           const data = JSON.parse(payload.toString());
           if (!data || data.senderId === myId) return;
           if (topic.endsWith('/chat')) handleIncomingChat(data);
-          else handleIncomingSignal(data);
-        } catch (_) {}
+          else if (topic.endsWith('/signal')) handleIncomingSignal(data);
+        } catch {}
       });
+      client.on('error', () => { setConnectionStatus(false); if (!connectedOnce && !isLeavingRoom) reconnectTimer = setTimeout(() => connectToRoom(currentBrokerIndex + 1), 1500); });
     }
 
-    document.getElementById('create-room-btn').addEventListener('click', () => {
-      const n = usernameInput.value.trim(); if (!n) return showToast('Adını gir!', true);
-      myName = n; savePrefs();
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789'; let c = 'BLAH-'; for (let i = 0; i < 4; i++) c += chars[Math.floor(Math.random() * chars.length)];
-      connectToRoom(c);
-    });
-    document.getElementById('join-room-btn').addEventListener('click', () => {
-      const n = usernameInput.value.trim(), c = roomCodeInput.value.trim().toUpperCase();
-      if (!n || c.length < 4) return showToast('Ad ve oda kodu gir!', true);
-      myName = n; savePrefs(); connectToRoom(c.startsWith('BLAH-') ? c : 'BLAH-' + c);
-    });
+    function publishSignal(payload, { allowWhileLeaving = false, qos = 0 } = {}) {
+      if ((!allowWhileLeaving && isLeavingRoom) || !mqttClient?.connected || !roomCode) return;
+      try { mqttClient.publish(`${TOPIC_PREFIX}/${roomCode}/signal`, JSON.stringify({ senderId: myId, ...payload }), { qos }); } catch {}
+    }
 
-    // --- MİKROFON & DSP ---
-    function teardownDsp() { dspNodes.forEach(n => { try { n.disconnect(); } catch (_) {} }); dspNodes = []; bgSuppressNode = null; loopbackGain = null; }
+    function watchStream(ownerId, { bumpSeq = true } = {}) {
+      if (!ownerId) return;
+      if (ownerId === myId) return openOwnPreview();
+      if (bumpSeq) watchSeq += 1;
+      watchingStreamOwnerId = ownerId; resetScreenAudio(); screenStage.classList.remove('hidden');
+      document.getElementById('screen-badge').textContent = 'CANLI';
+      document.getElementById('screen-owner-label').textContent = `${safeName(activeStreams[ownerId]?.ownerName || members[ownerId]?.name, 'Yayıncı')}`;
+      document.getElementById('screen-status-label').textContent = 'BAĞLANIYOR...';
+      document.getElementById('stop-share-btn').classList.add('hidden'); document.getElementById('leave-watch-btn').classList.remove('hidden'); document.getElementById('screen-volume-wrap').classList.remove('hidden');
+      publishSignal({ type: 'stream_watch', targetId: ownerId, watchSeq });
+      renderMembers();
+    }
+    function leaveWatchStream() {
+      if (watchingStreamOwnerId && watchingStreamOwnerId !== myId) publishSignal({ type: 'stream_leave', targetId: watchingStreamOwnerId });
+      if (screenStream) openOwnPreview(); else { watchingStreamOwnerId = null; screenVideo.srcObject = null; resetScreenAudio(); screenStage.classList.add('hidden'); renderMembers(); }
+    }
+    function hideStage() { watchingStreamOwnerId = null; screenVideo.srcObject = null; resetScreenAudio(); screenStage.classList.add('hidden'); }
+    function updateViewerCountUi() { document.getElementById('screen-viewer-count').textContent = `${watchingStreamOwnerId ? (activeStreams[watchingStreamOwnerId]?.viewers?.length || 0) : 0} izleyici`; }
+    function resetScreenAudio() { const old = document.getElementById('screen-audio-direct'); if (old) { old.pause(); old.srcObject = null; old.remove(); } }
+    function applyScreenVolumeUi() {
+      document.getElementById('screen-volume-slider').value = screenVolume;
+      document.getElementById('screen-volume-label').textContent = `${screenVolume}%`;
+      document.getElementById('screen-mute-btn').textContent = (isDeafened || screenVolume === 0) ? 'KAPALI' : 'SES';
+    }
+    document.getElementById('screen-volume-slider').addEventListener('input', (e) => { screenVolume = Number(e.target.value); applyScreenVolumeUi(); savePrefs(); });
+    document.getElementById('screen-mute-btn').addEventListener('click', () => { screenVolume = screenVolume > 0 ? 0 : 100; applyScreenVolumeUi(); savePrefs(); });
+
+    async function handleIncomingSignal(data) {
+      if ((data.type === 'join' || data.type === 'heartbeat' || data.type === 'presence') && data.member?.id) {
+        members[data.member.id] = { ...data.member, name: safeName(data.member.name), color: sanitizeColor(data.member.color), lastSeen: Date.now() };
+        if (data.member.sharingScreen) activeStreams[data.member.id] = activeStreams[data.member.id] || { ownerId: data.member.id, ownerName: members[data.member.id].name, viewers: [] };
+        renderMembers();
+      } else if (data.type === 'stream_announce' && data.stream?.ownerId && !isStreamStopped(data.stream.ownerId)) {
+        activeStreams[data.stream.ownerId] = { ...activeStreams[data.stream.ownerId], ...data.stream };
+        renderMembers();
+      } else if (data.type === 'stream_stop') {
+        stoppedStreamOwners.set(data.senderId, Date.now()); delete activeStreams[data.senderId];
+        if (watchingStreamOwnerId === data.senderId) leaveWatchStream();
+        renderMembers();
+      } else if (data.type === 'stream_watch' && data.targetId === myId && screenStream) {
+        const pc = new RTCPeerConnection(ICE_SERVERS);
+        screenStream.getTracks().forEach(t => pc.addTrack(t, screenStream));
+        streamPeers[streamKey('sender', data.senderId)] = pc;
+        pc.onicecandidate = (e) => { if (e.candidate) publishSignal({ type: 'stream_ice', targetId: data.senderId, role: 'sender', candidate: e.candidate }); };
+        const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
+        publishSignal({ type: 'stream_offer', targetId: data.senderId, sdp: pc.localDescription });
+      } else if (data.type === 'stream_offer' && data.targetId === myId && watchingStreamOwnerId === data.senderId) {
+        const pc = new RTCPeerConnection(ICE_SERVERS);
+        streamPeers[streamKey('viewer', data.senderId)] = pc;
+        const ms = new MediaStream(); viewerMediaStreams[data.senderId] = ms;
+        pc.ontrack = (e) => { ms.addTrack(e.track); screenVideo.srcObject = ms; screenVideo.play().catch(() => {}); document.getElementById('screen-status-label').textContent = 'CANLI'; };
+        pc.onicecandidate = (e) => { if (e.candidate) publishSignal({ type: 'stream_ice', targetId: data.senderId, role: 'viewer', candidate: e.candidate }); };
+        await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+        const answer = await pc.createAnswer(); await pc.setLocalDescription(answer);
+        publishSignal({ type: 'stream_answer', targetId: data.senderId, sdp: pc.localDescription });
+      } else if (data.type === 'stream_answer' && data.targetId === myId) {
+        const pc = streamPeers[streamKey('sender', data.senderId)];
+        if (pc) await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
+      } else if (data.type === 'stream_ice' && data.targetId === myId && data.candidate) {
+        const role = data.role === 'sender' ? 'viewer' : 'sender';
+        const pc = streamPeers[streamKey(role, data.senderId)];
+        if (pc?.remoteDescription) await pc.addIceCandidate(new RTCIceCandidate(data.candidate)).catch(() => {});
+      }
+    }
+
     function sendBgSuppressParams() {
-      if (bgSuppressNode?.port) bgSuppressNode.port.postMessage({ enabled: !!bgSuppressPrefs.enabled, strength: bgSuppressPrefs.strength });
+      bgSuppressNode?.port?.postMessage({ enabled: !!bgSuppressPrefs.enabled, strength: bgSuppressPrefs.strength });
       document.getElementById('dsp-status-text').textContent = bgSuppressPrefs.enabled ? `ARKA PLAN BASTIRMA: AKTİF (${bgSuppressPrefs.strength}/3)` : 'ARKA PLAN BASTIRMA: KAPALI';
       document.getElementById('bg-suppress-pill').classList.toggle('hidden', !bgSuppressPrefs.enabled);
     }
-
+    function syncBgSuppressUi() {
+      document.getElementById('opt-bg-suppress').checked = !!bgSuppressPrefs.enabled;
+      document.getElementById('bg-strength-slider').value = String(bgSuppressPrefs.strength);
+      document.getElementById('bg-strength-label').textContent = { 1: 'DÜŞÜK', 2: 'ORTA', 3: 'YÜKSEK' }[bgSuppressPrefs.strength] || 'YÜKSEK';
+      sendBgSuppressParams();
+    }
     async function buildProcessedMicStream() {
-      teardownDsp(); rawMicStream?.getTracks().forEach(t => t.stop());
-      rawMicStream = await navigator.mediaDevices.getUserMedia({
-        audio: { deviceId: selectedMicId ? { exact: selectedMicId } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 },
-        video: false
-      });
-      if (!dspContext || dspContext.state === 'closed') dspContext = new (window.AudioContext || window.webkitAudioContext)();
-      if (dspContext.state === 'suspended') await dspContext.resume();
+      rawMicStream?.getTracks().forEach(t => t.stop());
+      rawMicStream = await navigator.mediaDevices.getUserMedia({ audio: { deviceId: selectedMicId ? { exact: selectedMicId } : undefined, echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }, video: false });
+      dspContext = new (window.AudioContext || window.webkitAudioContext)();
       const src = dspContext.createMediaStreamSource(rawMicStream);
       const dest = dspContext.createMediaStreamDestination();
-      dspNodes.push(src, dest);
-      let head = src;
       if (dspContext.audioWorklet) {
         const blob = new Blob([BG_SUPPRESS_WORKLET_CODE], { type: 'application/javascript' });
         const url = URL.createObjectURL(blob);
         await dspContext.audioWorklet.addModule(url); URL.revokeObjectURL(url);
         bgSuppressNode = new AudioWorkletNode(dspContext, 'bg-suppress-processor');
-        bgSuppressNode.port.postMessage({ enabled: !!bgSuppressPrefs.enabled, strength: bgSuppressPrefs.strength });
         bgSuppressNode.port.onmessage = (ev) => {
           const { level, open } = ev.data || {};
           const shown = isMuted ? 0 : (level || 0);
           document.getElementById('mic-level-bar').style.width = `${shown}%`;
           document.getElementById('mic-level-label').textContent = `${shown}%`;
-          const speaking = !isMuted && !!open && shown > 6;
-          if (activeVoiceChannel && speaking !== isSpeaking) { isSpeaking = speaking; if (members[myId]) members[myId].speaking = speaking; renderMembers(); }
+          isSpeaking = !isMuted && !!open && shown > 8;
         };
-        src.connect(bgSuppressNode); head = bgSuppressNode; dspNodes.push(bgSuppressNode);
-      }
-      head.connect(dest);
-      loopbackGain = dspContext.createGain();
-      loopbackGain.gain.value = loopbackEnabled ? 0.85 : 0;
-      head.connect(loopbackGain); loopbackGain.connect(dspContext.destination);
-      dspNodes.push(loopbackGain);
+        src.connect(bgSuppressNode); bgSuppressNode.connect(dest);
+      } else src.connect(dest);
+      loopbackGain = dspContext.createGain(); loopbackGain.gain.value = loopbackEnabled ? 0.8 : 0;
+      dest.stream.getAudioTracks().forEach(t => t.enabled = !isMuted);
       localStream = dest.stream;
-      const track = localStream.getAudioTracks()[0];
-      if (track) track.enabled = !isMuted;
-      for (const [, pc] of Object.entries(voicePeers)) {
-        const sender = pc.getSenders().find(s => s.track?.kind === 'audio');
-        if (sender && track) { try { await sender.replaceTrack(track); } catch (_) {} }
-      }
       sendBgSuppressParams();
       return localStream;
     }
 
-    async function joinVoiceChannel(ch) {
+    async function joinVoiceChannel(channelName) {
       try {
         if (!localStream) await buildProcessedMicStream();
-        if (pushToTalk) isMuted = true;
-        localStream.getAudioTracks().forEach(t => t.enabled = !isMuted);
-        Object.keys(voicePeers).forEach(closeVoicePeer);
-        activeVoiceChannel = ch; if (members[myId]) members[myId].voiceChannel = ch;
+        activeVoiceChannel = channelName;
+        if (members[myId]) members[myId].voiceChannel = channelName;
         document.getElementById('voice-status-bar').classList.remove('hidden');
-        document.getElementById('active-voice-name').textContent = ch;
-        publishSignal({ type: 'presence', member: members[myId] }); renderMembers(); playBeep(820, 0.08);
-        Object.values(members).forEach(m => { if (m.id !== myId && m.voiceChannel === ch && shouldInitiateCall(m.id)) initiateVoiceCall(m.id); });
-      } catch (_) { showToast('Mikrofon izni verilmedi!', true); }
+        document.getElementById('active-voice-name').textContent = channelName;
+        publishSignal({ type: 'presence', member: members[myId] });
+        renderMembers(); playBeep(820, 0.08);
+      } catch { showToast('Mikrofon izni verilmedi!', true); }
     }
-
-    async function leaveVoiceChannel() {
-      stopScreenShare(); teardownDsp(); rawMicStream?.getTracks().forEach(t => t.stop()); localStream = null;
-      if (dspContext) { try { await dspContext.close(); } catch (_) {} dspContext = null; }
-      loopbackEnabled = false; activeVoiceChannel = null; isSpeaking = false;
-      if (members[myId]) { members[myId].voiceChannel = null; members[myId].speaking = false; }
-      Object.keys(voicePeers).forEach(closeVoicePeer);
+    function leaveVoiceChannel() {
+      stopScreenShare({ allowSignal: true, qos: 1 });
+      dspContext?.close().catch(() => {}); dspContext = null;
+      rawMicStream?.getTracks().forEach(t => t.stop()); rawMicStream = null; localStream = null;
+      activeVoiceChannel = null; isSpeaking = false;
+      if (members[myId]) members[myId].voiceChannel = null;
       document.getElementById('voice-status-bar').classList.add('hidden');
       publishSignal({ type: 'presence', member: members[myId] }); renderMembers();
     }
 
-    // --- 4. TAM EKRAN & YAYIN AÇ ---
-    function isStageFullscreen() {
-      return document.fullscreenElement === screenStage || screenStage.classList.contains('focus-fullscreen');
-    }
-    function syncFullscreenButton() {
-      const btn = document.getElementById('toggle-fullscreen-btn');
-      if (btn) btn.textContent = isStageFullscreen() ? 'Tam Ekrandan Çık' : 'Tam Ekran';
-    }
-    async function toggleScreenStageFullscreen() {
-      if (!screenStage) return;
-      if (isStageFullscreen()) {
-        if (document.fullscreenElement) { try { await document.exitFullscreen(); } catch (_) {} }
-        screenStage.classList.remove('focus-fullscreen');
-        syncFullscreenButton();
-        return;
-      }
-      try {
-        if (screenStage.requestFullscreen) { await screenStage.requestFullscreen(); syncFullscreenButton(); return; }
-      } catch (_) {}
-      screenStage.classList.add('focus-fullscreen');
-      syncFullscreenButton();
-    }
-    document.getElementById('toggle-fullscreen-btn')?.addEventListener('click', toggleScreenStageFullscreen);
-    document.addEventListener('fullscreenchange', syncFullscreenButton);
-    document.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && screenStage.classList.contains('focus-fullscreen')) {
-        screenStage.classList.remove('focus-fullscreen');
-        syncFullscreenButton();
-      }
-    });
-
-    function getSelectedScreenConstraints() {
-      const quality = document.getElementById('screen-quality-select')?.value || '720x30';
-      const is1080 = quality === '1080x60';
-      return {
-        video: { width: { ideal: is1080 ? 1920 : 1280 }, height: { ideal: is1080 ? 1080 : 720 }, frameRate: { ideal: is1080 ? 60 : 30, max: is1080 ? 60 : 30 } },
-        audio: true
-      };
-    }
-
-    async function startScreenShare() {
-      if (!navigator.mediaDevices?.getDisplayMedia) return showToast('Bu tarayıcı ekran paylaşımını desteklemiyor!', true);
-      if (!window.isSecureContext && location.hostname !== 'localhost' && location.hostname !== '127.0.0.1') {
-        return showToast('Ekran yayını için HTTPS veya localhost gerekli!', true);
-      }
-      try {
-        let stream;
-        try {
-          stream = await navigator.mediaDevices.getDisplayMedia(getSelectedScreenConstraints());
-        } catch (audioErr) {
-          if (audioErr?.name === 'NotAllowedError') throw audioErr;
-          stream = await navigator.mediaDevices.getDisplayMedia({ video: getSelectedScreenConstraints().video, audio: false });
-        }
-        stopScreenShare();
-        screenStream = stream;
-        myStreamSeq += 1;
-        screenStage.classList.remove('hidden');
-        screenVideo.muted = true;
-        screenVideo.srcObject = screenStream;
-        await screenVideo.play().catch(() => {});
-        document.getElementById('screen-owner-label').textContent = `${safeName(myName)} (Sen)`;
-        document.getElementById('screen-status-label').textContent = 'YAYINDA';
-        document.getElementById('stop-share-btn')?.classList.remove('hidden');
-        if (members[myId]) members[myId].sharingScreen = true;
-        renderMembers();
-        publishSignal({ type: 'stream_start', streamId: streamKey(roomCode, myId), seq: myStreamSeq });
-        const vt = screenStream.getVideoTracks()[0];
-        if (vt) vt.addEventListener('ended', () => stopScreenShare(), { once: true });
-      } catch (err) {
-        showToast(err?.name === 'NotAllowedError' ? 'Ekran seçimi iptal edildi.' : 'Ekran yayını başlatılamadı!', err?.name !== 'NotAllowedError');
-      }
-    }
-
-    function stopScreenShare() {
-      if (screenStream) { screenStream.getTracks().forEach(t => { try { t.stop(); } catch (_) {} }); screenStream = null; }
-      if (screenVideo.srcObject) screenVideo.srcObject = null;
-      if (document.fullscreenElement === screenStage) document.exitFullscreen().catch(() => {});
-      screenStage.classList.remove('focus-fullscreen');
-      screenStage.classList.add('hidden');
-      document.getElementById('stop-share-btn')?.classList.add('hidden');
-      syncFullscreenButton();
-      if (members[myId]) members[myId].sharingScreen = false;
-      renderMembers();
-      publishSignal({ type: 'stream_stop', streamId: streamKey(roomCode, myId) });
-    }
-
-    document.getElementById('share-screen-btn')?.addEventListener('click', startScreenShare);
-    document.getElementById('stop-share-btn')?.addEventListener('click', stopScreenShare);
-
-    // --- WEBRTC SES & SİNYAL ---
-    function createVoicePeer(id) {
-      if (voicePeers[id]) return voicePeers[id];
-      const pc = new RTCPeerConnection(ICE_SERVERS); voicePeers[id] = pc; voiceIceQueue[id] = [];
-      if (localStream) localStream.getTracks().forEach(t => pc.addTrack(t, localStream));
-      pc.onicecandidate = (e) => { if (e.candidate) publishSignal({ type: 'voice_ice', targetId: id, candidate: e.candidate }); };
-      pc.ontrack = (e) => {
-        let el = document.getElementById(`audio_${id}`);
-        if (!el) { el = document.createElement('audio'); el.id = `audio_${id}`; el.autoplay = true; el.playsInline = true; document.getElementById('remote-audios').appendChild(el); }
-        el.srcObject = e.streams[0]; el.muted = isDeafened;
-      };
-      return pc;
-    }
-    async function initiateVoiceCall(id) {
-      if (!localStream) return; const pc = createVoicePeer(id);
-      const offer = await pc.createOffer(); await pc.setLocalDescription(offer);
-      publishSignal({ type: 'voice_offer', targetId: id, sdp: pc.localDescription });
-    }
-    function closeVoicePeer(id) { voicePeers[id]?.close(); delete voicePeers[id]; document.getElementById(`audio_${id}`)?.remove(); }
-
-    async function handleIncomingSignal(data) {
-      if (data.type === 'join' || data.type === 'heartbeat' || data.type === 'presence') {
-        if (!data.member?.id) return;
-        const prev = members[data.member.id];
-        members[data.member.id] = { ...data.member, lastSeen: Date.now() };
-        renderMembers();
-        if (data.type === 'join') { publishSignal({ type: 'presence', member: members[myId] }); if (!prev) playBeep(740, 0.07); }
-        if (activeVoiceChannel && localStream && members[data.member.id].voiceChannel === activeVoiceChannel && !voicePeers[data.member.id] && shouldInitiateCall(data.member.id)) initiateVoiceCall(data.member.id);
-      } else if (data.type === 'voice_offer' && data.targetId === myId) {
-        const pc = createVoicePeer(data.senderId);
-        await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
-        for (const c of (voiceIceQueue[data.senderId] || [])) await pc.addIceCandidate(new RTCIceCandidate(c)).catch(() => {});
-        const ans = await pc.createAnswer(); await pc.setLocalDescription(ans);
-        publishSignal({ type: 'voice_answer', targetId: data.senderId, sdp: pc.localDescription });
-      } else if (data.type === 'voice_answer' && data.targetId === myId) {
-        const pc = voicePeers[data.senderId]; if (pc) await pc.setRemoteDescription(new RTCSessionDescription(data.sdp));
-      } else if (data.type === 'voice_ice' && data.targetId === myId) {
-        const pc = voicePeers[data.senderId];
-        if (pc?.remoteDescription) await pc.addIceCandidate(new RTCIceCandidate(data.candidate)).catch(() => {});
-        else (voiceIceQueue[data.senderId] = voiceIceQueue[data.senderId] || []).push(data.candidate);
-      } else if (data.type === 'leave') { delete members[data.senderId]; closeVoicePeer(data.senderId); renderMembers(); }
-    }
-
-    // --- SOHBET & AYARLAR ---
-    document.getElementById('chat-form').addEventListener('submit', (e) => {
-      e.preventDefault(); const inp = document.getElementById('message-input'); const text = inp.value.trim(); if (!text) return;
-      const msg = { id: Date.now() + '_' + myId, senderId: myId, senderName: safeName(myName), senderColor: myColor, channel: activeTextChannel, text, time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) };
-      channelMessages[activeTextChannel].push(msg); renderChatMessages({ forceBottom: true });
-      if (mqttClient?.connected && roomCode) mqttClient.publish(`${TOPIC_PREFIX}/${roomCode}/chat`, JSON.stringify(msg));
-      inp.value = '';
-    });
-    function handleIncomingChat(msg) {
-      if (!msg?.id || !ALLOWED_CHANNELS.includes(msg.channel)) return;
-      if (channelMessages[msg.channel].some(m => m.id === msg.id)) return;
-      channelMessages[msg.channel].push(msg); playBeep(520, 0.05);
-      if (msg.channel === activeTextChannel) renderChatMessages();
-    }
-    function renderChatMessages({ forceBottom = false } = {}) {
-      const c = document.getElementById('messages-container');
-      c.innerHTML = `<div class="bg-[#0d0d0d] border border-[#262626] p-4 text-xs text-[#8e8e93]">#${activeTextChannel} • Oda: <b class="text-white font-mono">${escapeHtml(roomCode)}</b></div>`;
-      channelMessages[activeTextChannel].forEach(m => {
-        const d = document.createElement('div'); d.className = 'flex items-start gap-3 p-2';
-        d.innerHTML = `<div class="w-8 h-8 rounded-full flex items-center justify-center font-black text-xs shrink-0" style="background:${m.senderColor};color:${getAvatarTextColor(m.senderColor)}">${escapeHtml(safeInitial(m.senderName))}</div><div><div class="text-xs font-bold text-white">${escapeHtml(m.senderName)} <span class="text-[10px] font-mono text-[#8e8e93]">${escapeHtml(m.time || '')}</span></div><div class="text-sm text-[#e5e5e5]">${escapeHtml(m.text || '')}</div></div>`;
-        c.appendChild(d);
-      });
-      if (forceBottom) c.scrollTop = c.scrollHeight;
-    }
-    function renderMembers() {
-      const list = Object.values(members).sort((a, b) => a.joinedAt - b.joinedAt);
-      document.getElementById('online-count').textContent = list.length;
-      const ml = document.getElementById('members-list'); ml.innerHTML = '';
-      list.forEach(m => {
-        const r = document.createElement('div'); r.className = 'px-2.5 py-2 bg-[#121212] border border-[#1f1f1f] flex items-center gap-2.5';
-        r.innerHTML = `<div class="w-8 h-8 rounded-full flex items-center justify-center font-black text-xs ${m.speaking ? 'speaking-ring' : ''}" style="background:${m.color};color:${getAvatarTextColor(m.color)}">${escapeHtml(safeInitial(m.name))}</div><div class="min-w-0"><div class="text-xs font-bold uppercase text-white truncate">${escapeHtml(safeName(m.name))}</div><div class="text-[10px] text-[#8e8e93]">${m.voiceChannel ? '🔊 ' + escapeHtml(m.voiceChannel) : '● ' + escapeHtml(m.status || 'Müsait')}</div></div>`;
-        ml.appendChild(r);
-      });
-      ['Ana Kadro', 'Maç / Oyun', 'Dinlenme'].forEach(ch => {
-        const slug = voiceSlug(ch); const users = list.filter(m => m.voiceChannel === ch);
-        document.getElementById(`vc-count-${slug}`).textContent = `${users.length}/30`;
-        const box = document.getElementById(`vc-users-${slug}`); box.innerHTML = '';
-        users.forEach(u => {
-          const item = document.createElement('div'); item.className = 'flex items-center gap-2 py-1 px-1.5 bg-black border border-[#1f1f1f] text-[11px]';
-          item.innerHTML = `<div class="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-black ${u.speaking ? 'speaking-ring' : ''}" style="background:${u.color};color:${getAvatarTextColor(u.color)}">${escapeHtml(safeInitial(u.name))}</div><span class="truncate">${escapeHtml(safeName(u.name))}</span>`;
-          box.appendChild(item);
-        });
-      });
-    }
-    function syncBgSuppressUi() {
-      document.getElementById('opt-bg-suppress').checked = bgSuppressPrefs.enabled;
-      document.getElementById('bg-strength-slider').value = String(bgSuppressPrefs.strength);
-      document.getElementById('bg-strength-label').textContent = { 1: 'HAFİF', 2: 'ORTA', 3: 'GÜÇLÜ' }[bgSuppressPrefs.strength];
-      const tag = document.getElementById('bg-suppress-tag');
-      tag.textContent = bgSuppressPrefs.enabled ? 'AKTİF' : 'KAPALI';
-      tag.className = bgSuppressPrefs.enabled ? 'text-[9px] font-black bg-[#ceff00] text-black px-1.5 py-0.5 uppercase' : 'text-[9px] font-black bg-[#262626] text-[#8e8e93] px-1.5 py-0.5 uppercase';
-      sendBgSuppressParams();
-    }
-
-    document.querySelectorAll('.voice-ch-btn').forEach(b => b.addEventListener('click', () => joinVoiceChannel(b.dataset.voice)));
+    document.querySelectorAll('.voice-ch-btn').forEach(btn => btn.addEventListener('click', () => joinVoiceChannel(btn.dataset.voice)));
     document.getElementById('disconnect-voice-btn').addEventListener('click', leaveVoiceChannel);
-    document.getElementById('mute-btn').addEventListener('click', () => { isMuted = !isMuted; localStream?.getAudioTracks().forEach(t => t.enabled = !isMuted); document.getElementById('mic-on-icon').classList.toggle('hidden', isMuted); document.getElementById('mic-off-icon').classList.toggle('hidden', !isMuted); });
-    document.getElementById('deafen-btn').addEventListener('click', () => { isDeafened = !isDeafened; document.querySelectorAll('#remote-audios audio').forEach(a => a.muted = isDeafened); document.getElementById('headset-on-icon').classList.toggle('hidden', isDeafened); document.getElementById('headset-off-icon').classList.toggle('hidden', !isDeafened); savePrefs(); });
-    document.getElementById('open-audio-settings-btn').addEventListener('click', async () => {
-      syncBgSuppressUi(); audioModal.classList.remove('hidden');
-      try {
-        const devs = await navigator.mediaDevices.enumerateDevices();
-        const mics = devs.filter(d => d.kind === 'audioinput'), outs = devs.filter(d => d.kind === 'audiooutput');
-        document.getElementById('mic-device-select').innerHTML = mics.map(m => `<option value="${escapeHtml(m.deviceId)}">${escapeHtml(m.label || 'Mikrofon')}</option>`).join('') || '<option value="">Varsayılan</option>';
-        document.getElementById('output-device-select').innerHTML = outs.map(o => `<option value="${escapeHtml(o.deviceId)}">${escapeHtml(o.label || 'Çıkış')}</option>`).join('') || '<option value="">Varsayılan</option>';
-      } catch (_) {}
+    document.getElementById('mute-btn').addEventListener('click', () => { isMuted = !isMuted; localStream?.getAudioTracks().forEach(t => t.enabled = !isMuted); updateMicIcons(); });
+    function updateMicIcons() { document.getElementById('mic-on-icon').classList.toggle('hidden', isMuted); document.getElementById('mic-off-icon').classList.toggle('hidden', !isMuted); }
+    document.getElementById('deafen-btn').addEventListener('click', () => { isDeafened = !isDeafened; savePrefs(); });
+    document.getElementById('status-select').addEventListener('change', (e) => { myStatus = e.target.value; savePrefs(); });
+    document.getElementById('toggle-sound-btn').addEventListener('click', () => { soundEnabled = !soundEnabled; savePrefs(); });
+    document.getElementById('open-audio-settings-btn').addEventListener('click', () => { syncBgSuppressUi(); audioModal.classList.remove('hidden'); });
+    document.getElementById('close-audio-settings').addEventListener('click', () => audioModal.classList.add('hidden'));
+    document.getElementById('apply-audio-devices').addEventListener('click', () => {
+      bgSuppressPrefs.enabled = document.getElementById('opt-bg-suppress').checked;
+      bgSuppressPrefs.strength = Number(document.getElementById('bg-strength-slider').value);
+      savePrefs(); syncBgSuppressUi(); audioModal.classList.add('hidden');
     });
-    document.getElementById('close-audio-settings').addEventListener('click', () => { loopbackEnabled = false; if (loopbackGain && dspContext) loopbackGain.gain.value = 0; audioModal.classList.add('hidden'); });
     document.getElementById('opt-bg-suppress').addEventListener('change', (e) => { bgSuppressPrefs.enabled = e.target.checked; savePrefs(); syncBgSuppressUi(); });
     document.getElementById('bg-strength-slider').addEventListener('input', (e) => { bgSuppressPrefs.strength = Number(e.target.value); savePrefs(); syncBgSuppressUi(); });
     document.getElementById('toggle-loopback-btn').addEventListener('click', async () => {
       loopbackEnabled = !loopbackEnabled;
       document.getElementById('toggle-loopback-btn').textContent = loopbackEnabled ? 'Durdur' : 'Başlat';
       if (!localStream) await buildProcessedMicStream();
-      if (loopbackGain && dspContext) loopbackGain.gain.setTargetAtTime(loopbackEnabled ? 0.85 : 0, dspContext.currentTime, 0.02);
+      if (loopbackGain && dspContext) loopbackGain.gain.value = loopbackEnabled ? 0.8 : 0;
     });
-    document.getElementById('apply-audio-devices').addEventListener('click', async () => {
-      selectedMicId = document.getElementById('mic-device-select').value; selectedOutputId = document.getElementById('output-device-select').value;
-      bgSuppressPrefs.enabled = document.getElementById('opt-bg-suppress').checked; bgSuppressPrefs.strength = Number(document.getElementById('bg-strength-slider').value);
-      savePrefs(); loopbackEnabled = false;
-      if (activeVoiceChannel) await buildProcessedMicStream();
-      syncBgSuppressUi(); audioModal.classList.add('hidden'); showToast('Ayarlar kaydedildi!', true);
+
+    document.getElementById('chat-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      const input = document.getElementById('message-input'); const text = input.value.trim(); if (!text) return;
+      const msgObj = { id: Date.now() + '_' + myId, senderId: myId, senderName: safeName(myName), senderColor: myColor, channel: activeTextChannel, text, time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }) };
+      channelMessages[activeTextChannel].push(msgObj); renderChatMessages({ forceBottom: true });
+      if (mqttClient?.connected && roomCode) mqttClient.publish(`${TOPIC_PREFIX}/${roomCode}/chat`, JSON.stringify(msgObj));
+      input.value = '';
     });
-    document.getElementById('leave-room-btn').addEventListener('click', () => { isLeavingRoom = true; publishSignal({ type: 'leave' }, 1); leaveVoiceChannel(); mqttClient?.end(true); window.location.href = window.location.pathname; });
+    function handleIncomingChat(msgObj) {
+      if (!msgObj?.id || !isAllowedChannel(msgObj.channel) || channelMessages[msgObj.channel].some(m => m.id === msgObj.id)) return;
+      channelMessages[msgObj.channel].push(msgObj);
+      if (msgObj.channel === activeTextChannel) renderChatMessages();
+    }
+    function renderChatMessages({ forceBottom = false } = {}) {
+      const c = document.getElementById('messages-container');
+      c.innerHTML = `<div class="bg-[#0d0d0d] border border-[#262626] p-4"><div class="text-white font-black text-xs uppercase">#${activeTextChannel} AKIŞI</div><p class="text-xs text-[#8e8e93]">Oturum: <b class="text-white font-mono">${escapeHtml(roomCode)}</b></p></div>`;
+      (channelMessages[activeTextChannel] || []).forEach(m => {
+        const div = document.createElement('div');
+        div.className = 'p-2 bg-[#0d0d0d] border border-[#1f1f1f]';
+        div.innerHTML = `<div class="text-xs font-bold text-white">${escapeHtml(safeName(m.senderName))} <span class="text-[10px] font-mono text-[#8e8e93]">${escapeHtml(m.time || '')}</span></div><div class="text-sm text-[#e5e5e5] mt-0.5">${escapeHtml(m.text || '')}</div>`;
+        c.appendChild(div);
+      });
+      if (forceBottom) c.scrollTop = c.scrollHeight;
+    }
+    document.querySelectorAll('.text-ch-btn').forEach(btn => btn.addEventListener('click', () => {
+      activeTextChannel = btn.dataset.channel;
+      document.getElementById('current-channel-title').textContent = btn.querySelector('span').textContent.trim();
+      renderChatMessages({ forceBottom: true });
+    }));
+
+    function renderMembers() {
+      const list = Object.values(members);
+      document.getElementById('online-count').textContent = list.length;
+      const el = document.getElementById('members-list'); el.innerHTML = '';
+      list.forEach(m => {
+        const row = document.createElement('div');
+        row.className = 'px-2.5 py-2 bg-[#121212] border border-[#1f1f1f] text-xs font-bold text-white';
+        row.textContent = safeName(m.name) + (m.sharingScreen ? ' • YAYINDA' : '');
+        el.appendChild(row);
+      });
+      ['Ana Kadro', 'Maç / Oyun', 'Dinlenme'].forEach(ch => {
+        const slug = voiceSlug(ch); const users = list.filter(m => m.voiceChannel === ch);
+        const cnt = document.getElementById(`vc-count-${slug}`); if (cnt) cnt.textContent = `${users.length}/30`;
+        const box = document.getElementById(`vc-users-${slug}`); if (!box) return; box.innerHTML = '';
+        users.forEach(u => {
+          const item = document.createElement('div');
+          item.className = 'flex items-center justify-between px-1.5 py-1 bg-black border border-[#1f1f1f] text-[11px]';
+          const hasStream = !!activeStreams[u.id] && !isStreamStopped(u.id);
+          item.innerHTML = `<span>${escapeHtml(safeName(u.name))}</span>${hasStream ? `<button type="button" data-watch="${escapeHtml(u.id)}" class="px-1.5 py-0.5 bg-[#ceff00] text-black text-[9px] font-black uppercase">${u.id === myId ? 'Önizle' : 'İzle'}</button>` : ''}`;
+          item.querySelector('[data-watch]')?.addEventListener('click', () => watchStream(u.id));
+          box.appendChild(item);
+        });
+      });
+    }
+
+    async function toggleQuickClipRecord() {
+      if (isClipRecording && clipRecorder) { clipRecorder.stop(); return; }
+      try {
+        clipOwnedScreenStream = screenStream || await navigator.mediaDevices.getDisplayMedia({ video: true, audio: true });
+        clipChunks = []; clipRecorder = new MediaRecorder(clipOwnedScreenStream);
+        isClipRecording = true; showToast('Klip kaydı başladı.', true);
+        clipRecorder.ondataavailable = (e) => { if (e.data?.size) clipChunks.push(e.data); };
+        clipRecorder.onstop = () => {
+          const url = URL.createObjectURL(new Blob(clipChunks, { type: 'video/webm' }));
+          const a = document.createElement('a'); a.href = url; a.download = `blah-klip-${Date.now()}.webm`; a.click();
+          isClipRecording = false; showToast('Klip indirildi!', true);
+        };
+        clipRecorder.start(1000);
+      } catch { isClipRecording = false; }
+    }
+    document.getElementById('clip-record-btn').addEventListener('click', toggleQuickClipRecord);
+    function copyInvite() { navigator.clipboard?.writeText(`${window.location.origin}${window.location.pathname}?room=${roomCode}`).catch(() => {}); showToast('Davet linki kopyalandı!', true); }
+    document.getElementById('copy-invite-top').addEventListener('click', copyInvite);
+    document.getElementById('copy-invite-sidebar').addEventListener('click', copyInvite);
+    document.getElementById('room-badge').addEventListener('click', copyInvite);
+    document.getElementById('leave-room-btn').addEventListener('click', () => { cleanupDone = true; isLeavingRoom = true; mqttClient?.end(true); location.href = location.pathname; });
   </script>
 </body>
 </html>
