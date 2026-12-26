@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BLAH CHAT v0.16 — P2P Ses & Yayın</title>
+  <title>BLAH CHAT v0.16 — Arka Plan Sesleri Bastır</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -77,7 +77,7 @@
     <div class="w-full max-w-md bg-[#0d0d0d] border border-[#262626] p-8 flex flex-col items-center shadow-2xl">
       <div class="w-20 h-20 bg-white text-black flex items-center justify-center font-black text-3xl tracking-tighter select-none">BL</div>
       <div class="mt-4 text-xl font-black tracking-[0.22em] uppercase text-white select-none">BLAH CHAT</div>
-      <div class="mt-1 text-[10px] font-mono uppercase tracking-widest text-[#8e8e93]">v0.16 • P2P Ses & Yayın</div>
+      <div class="mt-1 text-[10px] font-mono uppercase tracking-widest text-[#8e8e93]">v0.16 • P2P Ses & Arka Plan Bastırma</div>
 
       <div class="w-full mt-7 space-y-2">
         <div class="flex items-center justify-between text-[10px] font-mono uppercase tracking-wider">
@@ -292,6 +292,7 @@
           <div>
             <div class="text-[10px] font-black uppercase tracking-widest text-[#ceff00] flex items-center gap-1.5">
               <span class="w-2 h-2 rounded-full bg-[#ceff00] animate-pulse"></span> SES AKTİF
+              <span id="bg-suppress-pill" class="bg-[#ceff00] text-black px-1 py-0.2 text-[8px] font-black">BASTIR</span>
             </div>
             <div id="active-voice-name" class="text-xs font-bold text-white truncate max-w-[150px] mt-0.5">Ana Kadro</div>
           </div>
@@ -480,7 +481,7 @@
     <img id="lightbox-img" src="" alt="Büyütülmüş resim" class="max-h-[90vh] max-w-[92vw] object-contain border border-[#262626]" />
   </div>
 
-  <!-- SES AYARLARI MODALI -->
+  <!-- AYARLAR MODALI (SADECE ARKA PLAN SESLERİ BASTIR) -->
   <div id="audio-settings-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
     <div class="bg-[#0d0d0d] border border-white w-full max-w-lg p-6 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
@@ -498,9 +499,30 @@
           <select id="output-device-select" class="w-full bg-black border border-[#2c2c2e] px-3 py-2 text-xs text-white truncate"></select>
         </div>
 
+        <label class="flex items-center justify-between bg-[#141800] border border-[#ceff00]/70 px-3.5 py-3 cursor-pointer">
+          <div class="pr-3">
+            <div class="flex items-center gap-2">
+              <span class="font-black text-xs text-[#ceff00] uppercase tracking-wider">Arka Plan Sesleri Bastır</span>
+              <span id="bg-suppress-tag" class="text-[9px] font-black bg-[#ceff00] text-black px-1.5 py-0.5 uppercase">AKTİF</span>
+            </div>
+            <div class="text-[11px] text-white/90 mt-1">
+              Tabak koyma, bardak masaya vurma ve tesbih şıkırtısı gibi ani darbeleri lookahead kalkanıyla keser; konuşma dışı uğultuyu susturur.
+            </div>
+          </div>
+          <input id="opt-bg-suppress" type="checkbox" checked class="accent-[#ceff00] w-5 h-5 shrink-0 cursor-pointer" />
+        </label>
+
+        <div class="bg-black border border-[#262626] p-3 space-y-2">
+          <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-[#8e8e93]">
+            <span>Bastırma Hassasiyeti (Darbe Eşiği)</span>
+            <span id="bg-strength-label" class="font-mono text-[#ceff00]">YÜKSEK</span>
+          </div>
+          <input id="bg-strength-slider" type="range" min="1" max="3" step="1" value="3" class="volt-slider w-full" />
+        </div>
+
         <div>
           <div class="flex justify-between text-[10px] font-bold uppercase tracking-widest text-[#8e8e93] mb-1.5">
-            <span>Mikrofon Ses Seviyesi</span>
+            <span>İletilen Ses Seviyesi</span>
             <span id="mic-level-label" class="font-mono text-white">0%</span>
           </div>
           <div class="w-full h-2 bg-black border border-[#262626]">
@@ -511,13 +533,14 @@
         <div class="flex items-center justify-between bg-black border border-[#262626] px-3 py-2.5">
           <div>
             <div class="font-bold text-xs text-white">Canlı Test (Loopback)</div>
-            <div class="text-[10px] text-[#8e8e93]">Mikrofon sesini kulaklıktan doğrudan dinle</div>
+            <div class="text-[10px] text-[#8e8e93]">Kulaklıkla tabak, bardak veya tesbih testini anında duy</div>
           </div>
           <button id="toggle-loopback-btn" type="button" class="px-3 py-1 bg-[#161616] border border-[#262626] text-[10px] font-black uppercase text-white hover:border-[#ceff00]">Başlat</button>
         </div>
       </div>
 
-      <div class="flex justify-end items-center pt-2 border-t border-[#262626]">
+      <div class="flex justify-between items-center pt-2 border-t border-[#262626]">
+        <span id="dsp-status-text" class="text-[10px] font-mono text-[#ceff00]">ARKA PLAN BASTIRMA: AKTİF</span>
         <button id="apply-audio-devices" type="button" class="bg-white hover:bg-[#ceff00] text-black text-xs font-black uppercase px-4 py-2">Kaydet & Kapat</button>
       </div>
     </div>
@@ -620,7 +643,7 @@
       setTimeout(hidePreloader, 8000);
     })();
 
-    const STORAGE_KEY = 'blah_chat_v016_prefs';
+    const STORAGE_KEY = 'blah_chat_v016_bg_suppress_prefs';
     const TOPIC_PREFIX = 'blahchat/v16';
     const ALLOWED_CHANNELS = ['genel', 'oyun', 'muzik'];
     const ALLOWED_COLORS = ['#ffffff', '#ceff00', '#a1a1aa', '#52525b', '#27272a'];
@@ -640,6 +663,150 @@
     };
     const VOICE_LOCK_TTL_MS = 4000;
 
+    // --- GERÇEK ARKA PLAN SESLERİ BASTIRMA MOTORU (TRANSIENT + NOISE FLOOR + VAD) ---
+    // Tabak koyma, bardak masaya vurma ve tesbih şıkırtısı gibi ani darbeleri
+    // ~22ms lookahead tamponla yakalayıp kesin olarak bastırır.
+    const BG_SUPPRESS_WORKLET_CODE = `
+      class BgSuppressProcessor extends AudioWorkletProcessor {
+        constructor() {
+          super();
+          this.enabled = true;
+          this.strength = 3; // 1: Düşük, 2: Orta, 3: Yüksek
+
+          const sr = sampleRate || 48000;
+          this.delayLen = Math.max(256, Math.round(sr * 0.022)); // ~22ms lookahead
+          this.buf = new Float32Array(this.delayLen);
+          this.idx = 0;
+
+          this.envFast = 0;
+          this.envSlow = 0;
+          this.noiseFloor = 0.004;
+          this.gain = 1;
+          this.speechHold = 0;
+          this.transientHold = 0;
+
+          // Basit 1. derece high-pass (masa/bardak altı 75Hz gümbürtüsünü azaltır)
+          this.hpX1 = 0;
+          this.hpY1 = 0;
+          const rc = 1 / (2 * Math.PI * 75);
+          const dt = 1 / sr;
+          this.hpAlpha = rc / (rc + dt);
+
+          this.meterCounter = 0;
+          this.meterPeak = 0;
+
+          this.port.onmessage = (e) => {
+            const d = e.data || {};
+            if (typeof d.enabled === 'boolean') this.enabled = d.enabled;
+            if (typeof d.strength === 'number') this.strength = Math.max(1, Math.min(3, Math.round(d.strength)));
+          };
+        }
+
+        process(inputs, outputs) {
+          const input = inputs[0];
+          const output = outputs[0];
+          if (!input || !input[0] || !output || !output[0]) return true;
+
+          const inp = input[0];
+          const out = output[0];
+          const sr = sampleRate || 48000;
+
+          if (!this.enabled) {
+            for (let i = 0; i < inp.length; i++) {
+              const s = inp[i];
+              out[i] = s;
+              const a = Math.abs(s);
+              if (a > this.meterPeak) this.meterPeak = a;
+            }
+            this.emitMeter(inp.length, true);
+            return true;
+          }
+
+          const spikeRatio = this.strength === 3 ? 1.55 : (this.strength === 2 ? 1.85 : 2.25);
+          const spikeMinAmp = this.strength === 3 ? 0.045 : (this.strength === 2 ? 0.075 : 0.12);
+          const transientGainFloor = this.strength === 3 ? 0.003 : (this.strength === 2 ? 0.015 : 0.05);
+          const floorGain = this.strength === 3 ? 0.002 : (this.strength === 2 ? 0.01 : 0.03);
+          const holdSamples = Math.round(sr * 0.16);
+          const transHoldSamples = Math.round(sr * 0.095);
+
+          for (let i = 0; i < inp.length; i++) {
+            const x = inp[i];
+            const hp = this.hpAlpha * (this.hpY1 + x - this.hpX1);
+            this.hpX1 = x;
+            this.hpY1 = hp;
+
+            const delayed = this.buf[this.idx];
+            this.buf[this.idx] = hp;
+            this.idx = (this.idx + 1) % this.delayLen;
+
+            const absX = Math.abs(hp);
+            this.envFast = absX > this.envFast
+              ? this.envFast + (absX - this.envFast) * 0.45
+              : this.envFast + (absX - this.envFast) * 0.035;
+
+            this.envSlow = this.envSlow + (absX - this.envSlow) * 0.0022;
+
+            // Ani darbe tespiti: tabak koyma, bardak vurma, tesbih şıkırtısı
+            const isTransient = (absX > spikeMinAmp && this.envFast > this.envSlow * spikeRatio && this.envFast > this.noiseFloor * 4.2);
+            if (isTransient) {
+              this.transientHold = transHoldSamples;
+            }
+
+            // Konuşma tespiti (sürekli ve orta seviyeli enerji)
+            const voiceGate = Math.max(this.noiseFloor * (this.strength === 3 ? 3.4 : 2.6), 0.014);
+            if (absX > voiceGate && !isTransient && this.transientHold === 0) {
+              this.speechHold = holdSamples;
+            }
+
+            // Gürültü tabanını sadece sessiz / darbesiz anlarda güncelle
+            if (this.speechHold === 0 && this.transientHold === 0 && absX < this.noiseFloor * 2.5 + 0.012) {
+              this.noiseFloor = this.noiseFloor * 0.9992 + absX * 0.0008;
+              if (this.noiseFloor < 0.0015) this.noiseFloor = 0.0015;
+              if (this.noiseFloor > 0.05) this.noiseFloor = 0.05;
+            }
+
+            let targetGain = 1.0;
+            if (this.transientHold > 0) {
+              this.transientHold--;
+              targetGain = transientGainFloor;
+            } else if (this.speechHold > 0) {
+              this.speechHold--;
+              targetGain = 1.0;
+            } else {
+              targetGain = floorGain;
+            }
+
+            const coeff = targetGain < this.gain ? 0.32 : 0.014;
+            this.gain += (targetGain - this.gain) * coeff;
+
+            let y = delayed * this.gain;
+            if (y > 0.95) y = 0.95;
+            if (y < -0.95) y = -0.95;
+            out[i] = y;
+
+            const yAbs = Math.abs(y);
+            if (yAbs > this.meterPeak) this.meterPeak = yAbs;
+          }
+
+          this.emitMeter(inp.length, this.speechHold > 0 && this.transientHold === 0);
+          return true;
+        }
+
+        emitMeter(n, open) {
+          this.meterCounter += n;
+          if (this.meterCounter >= 2048) {
+            this.port.postMessage({
+              level: Math.min(100, Math.round(this.meterPeak * 280)),
+              open
+            });
+            this.meterCounter = 0;
+            this.meterPeak = 0;
+          }
+        }
+      }
+      registerProcessor('bg-suppress-processor', BgSuppressProcessor);
+    `;
+
     const prefs = loadPrefs();
     const myId = 'u_' + Math.random().toString(36).substring(2, 10);
     let myName = prefs.name || '', myColor = sanitizeColor(prefs.color || '#ffffff'), myStatus = prefs.status || 'Müsait', roomCode = '';
@@ -649,12 +816,17 @@
     let screenVolume = typeof prefs.screenVolume === 'number' ? Math.max(0, Math.min(100, prefs.screenVolume)) : 100;
     const userVolumes = prefs.userVolumes || {};
 
+    const bgSuppressPrefs = {
+      enabled: prefs.bgSuppress !== false,
+      strength: typeof prefs.bgStrength === 'number' ? Math.max(1, Math.min(3, prefs.bgStrength)) : 3
+    };
+
     let sessionStart = null, sessionTimerInterval = null, toastTimer = null;
     let mqttClient = null, heartbeatTimer = null, fallbackTimer = null, reconnectTimer = null, offlineFallbackTimer = null, watchRetryTimer = null;
     let currentBrokerIndex = 0, consecutiveBrokerFailures = 0, myStreamSeq = 0;
     let isLeavingRoom = false, cleanupDone = false;
     let localStream = null, rawMicStream = null, screenStream = null;
-    let audioContext = null, audioNodes = [], meterTimer = null, loopbackGain = null, loopbackEnabled = false;
+    let dspContext = null, dspNodes = [], bgSuppressNode = null, loopbackGain = null, loopbackEnabled = false;
     let mediaRecorder = null, recorderStream = null, audioChunks = [], recorderAutoStopTimer = null, isRecordingAudio = false;
     let clipRecorder = null, clipChunks = [], clipAudioCtx = null, clipStream = null, clipOwnedScreenStream = null, isClipRecording = false;
     let sharedBeepCtx = null;
@@ -698,7 +870,7 @@
         localStorage.setItem(STORAGE_KEY, JSON.stringify({
           name: myName, color: myColor, status: myStatus, ptt: pushToTalk,
           deafened: isDeafened, sound: soundEnabled, micId: selectedMicId, outputId: selectedOutputId,
-          screenVolume, userVolumes
+          screenVolume, userVolumes, bgSuppress: bgSuppressPrefs.enabled, bgStrength: bgSuppressPrefs.strength
         }));
       } catch (e) {}
     }
@@ -959,7 +1131,7 @@
         scrAudio.muted = false; scrAudio.volume = Math.min(1, screenVolume / 100); scrAudio.play().catch(() => {});
       }
       if (watchingStreamOwnerId && watchingStreamOwnerId !== myId && screenVideo.srcObject) screenVideo.play().catch(() => {});
-      if (audioContext && audioContext.state === 'suspended') audioContext.resume().catch(() => {});
+      if (dspContext && dspContext.state === 'suspended') dspContext.resume().catch(() => {});
     }
     window.addEventListener('pointerdown', unlockRemoteAudios, { passive: true });
 
@@ -1115,7 +1287,7 @@
         document.getElementById('room-badge').textContent = roomCode; document.getElementById('top-room-code').textContent = roomCode;
         document.getElementById('my-name-display').textContent = safeName(myName); document.getElementById('status-select').value = myStatus;
         const myAv = document.getElementById('my-avatar'); myAv.textContent = safeInitial(myName); myAv.style.backgroundColor = myColor; myAv.style.color = getAvatarTextColor(myColor);
-        applyPttUi(); applySoundUi(); applyDeafenUi(); applyScreenVolumeUi(); updateClipButtonUi(); updateDmBadge();
+        applyPttUi(); applySoundUi(); applyDeafenUi(); applyScreenVolumeUi(); syncBgSuppressUi(); updateClipButtonUi(); updateDmBadge();
         renderChatMessages({ forceBottom: true }); announceSelfAndStream();
         if (isReconnect) publishSignal({ type: 'sync_request' });
         renderMembers();
@@ -1313,6 +1485,8 @@
       const fsEl = document.fullscreenElement || document.webkitFullscreenElement || null;
       if (fsEl && fsEl !== screenStage) {
         screenStage.classList.remove('focus-fullscreen');
+      } else if (!fsEl && screenStage.classList.contains('focus-fullscreen')) {
+        // Fallback modunda kalabilir
       }
       syncFullscreenButtonUi();
     }
@@ -1608,7 +1782,7 @@
       div.innerHTML = `<span class="text-[#ceff00]">■</span> <span>${escapeHtml(text)}</span>`;
       messagesContainer.appendChild(div);
     }
-    function escapeHtml(str) { return String(str).replace(/[&<>"']/g, s => ({ '&': '&', '<': '<', '>': '>', '"': '"', "'": ''' }[s])); }
+    function escapeHtml(str) { return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s])); }
 
     document.querySelectorAll('.text-ch-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1655,75 +1829,92 @@
       const row = e.target.closest('[data-profile-uid]'); if (row) openProfileModal(row.dataset.profileUid);
     });
 
-    // --- DOĞRUDAN MİKROFON AKIŞI ---
-    function teardownAudioGraph() {
-      clearInterval(meterTimer); meterTimer = null;
-      audioNodes.forEach(n => { try { n.disconnect(); } catch (e) {} });
-      audioNodes = []; loopbackGain = null;
+    // --- MİKROFON İŞLEME ZİNCİRİ (SADECE ARKA PLAN SESLERİ BASTIR) ---
+    function teardownDspGraph() {
+      dspNodes.forEach(n => { try { n.disconnect(); } catch (e) {} });
+      dspNodes = []; bgSuppressNode = null; loopbackGain = null;
     }
-    function disposeAudioContextSync() {
-      teardownAudioGraph(); const ctx = audioContext; audioContext = null;
+    function disposeDspContextSync() {
+      teardownDspGraph(); const ctx = dspContext; dspContext = null;
       if (ctx) { try { ctx.close().catch(() => {}); } catch (e) {} }
     }
-    async function closeAudioContext() {
-      teardownAudioGraph(); const ctx = audioContext; audioContext = null;
+    async function closeDspContext() {
+      teardownDspGraph(); const ctx = dspContext; dspContext = null;
       if (ctx) { try { await ctx.close(); } catch (e) {} }
     }
 
-    async function buildMicStream() {
-      teardownAudioGraph();
+    function sendBgSuppressParams() {
+      if (bgSuppressNode?.port) {
+        bgSuppressNode.port.postMessage({ enabled: !!bgSuppressPrefs.enabled, strength: bgSuppressPrefs.strength });
+      }
+      const statusEl = document.getElementById('dsp-status-text');
+      if (statusEl) {
+        statusEl.textContent = bgSuppressPrefs.enabled ? `ARKA PLAN BASTIRMA: AKTİF (${bgSuppressPrefs.strength}/3)` : 'ARKA PLAN BASTIRMA: KAPALI';
+        statusEl.className = `text-[10px] font-mono ${bgSuppressPrefs.enabled ? 'text-[#ceff00]' : 'text-[#8e8e93]'}`;
+      }
+      const pill = document.getElementById('bg-suppress-pill');
+      if (pill) pill.classList.toggle('hidden', !bgSuppressPrefs.enabled);
+    }
+
+    async function buildProcessedMicStream() {
+      teardownDspGraph();
       rawMicStream?.getTracks().forEach(t => t.stop());
 
+      // Ham mikrofon: tarayıcının eski filtreleri kapalı
       rawMicStream = await navigator.mediaDevices.getUserMedia({
         audio: {
           deviceId: selectedMicId ? { exact: selectedMicId } : undefined,
-          echoCancellation: true,
-          noiseSuppression: true,
-          autoGainControl: true,
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
           channelCount: 1
         },
         video: false
       });
 
-      if (!audioContext || audioContext.state === 'closed') audioContext = new (window.AudioContext || window.webkitAudioContext)();
-      if (audioContext.state === 'suspended') await audioContext.resume();
+      if (!dspContext || dspContext.state === 'closed') dspContext = new (window.AudioContext || window.webkitAudioContext)();
+      if (dspContext.state === 'suspended') await dspContext.resume();
 
-      const src = audioContext.createMediaStreamSource(rawMicStream);
-      const analyser = audioContext.createAnalyser();
-      analyser.fftSize = 256;
-      src.connect(analyser);
-      audioNodes.push(src, analyser);
+      const src = dspContext.createMediaStreamSource(rawMicStream);
+      const dest = dspContext.createMediaStreamDestination();
+      dspNodes.push(src, dest);
 
-      loopbackGain = audioContext.createGain();
+      let head = src;
+
+      if (dspContext.audioWorklet) {
+        const blob = new Blob([BG_SUPPRESS_WORKLET_CODE], { type: 'application/javascript' });
+        const url = URL.createObjectURL(blob);
+        await dspContext.audioWorklet.addModule(url);
+        URL.revokeObjectURL(url);
+
+        bgSuppressNode = new AudioWorkletNode(dspContext, 'bg-suppress-processor');
+        bgSuppressNode.port.postMessage({ enabled: !!bgSuppressPrefs.enabled, strength: bgSuppressPrefs.strength });
+        bgSuppressNode.port.onmessage = (ev) => {
+          const { level, open } = ev.data || {};
+          const shown = isMuted ? 0 : (level || 0);
+          const bar = document.getElementById('mic-level-bar'); const lbl = document.getElementById('mic-level-label');
+          if (bar) bar.style.width = `${shown}%`; if (lbl) lbl.textContent = `${shown}%`;
+          const nowSpeaking = !isMuted && !!open && shown > 8;
+          if (activeVoiceChannel && nowSpeaking !== isSpeaking) {
+            isSpeaking = nowSpeaking;
+            if (members[myId]) members[myId].speaking = isSpeaking;
+            renderMembers();
+          }
+        };
+        src.connect(bgSuppressNode);
+        head = bgSuppressNode;
+        dspNodes.push(bgSuppressNode);
+      }
+
+      head.connect(dest);
+
+      loopbackGain = dspContext.createGain();
       loopbackGain.gain.value = loopbackEnabled ? 0.8 : 0;
-      src.connect(loopbackGain);
-      loopbackGain.connect(audioContext.destination);
-      audioNodes.push(loopbackGain);
+      head.connect(loopbackGain);
+      loopbackGain.connect(dspContext.destination);
+      dspNodes.push(loopbackGain);
 
-      const dataArr = new Uint8Array(analyser.frequencyBinCount);
-      meterTimer = setInterval(() => {
-        if (!analyser) return;
-        analyser.getByteTimeDomainData(dataArr);
-        let peak = 0;
-        for (let i = 0; i < dataArr.length; i++) {
-          const v = Math.abs(dataArr[i] - 128) / 128;
-          if (v > peak) peak = v;
-        }
-        const shown = isMuted ? 0 : Math.min(100, Math.round(peak * 240));
-        const bar = document.getElementById('mic-level-bar');
-        const lbl = document.getElementById('mic-level-label');
-        if (bar) bar.style.width = `${shown}%`;
-        if (lbl) lbl.textContent = `${shown}%`;
-
-        const nowSpeaking = !isMuted && shown > 8;
-        if (activeVoiceChannel && nowSpeaking !== isSpeaking) {
-          isSpeaking = nowSpeaking;
-          if (members[myId]) members[myId].speaking = isSpeaking;
-          renderMembers();
-        }
-      }, 60);
-
-      localStream = rawMicStream;
+      localStream = dest.stream;
       const track = localStream.getAudioTracks()[0];
       if (track) track.enabled = !isMuted;
 
@@ -1733,12 +1924,13 @@
           try { await sender.replaceTrack(track); } catch (e) { closeVoicePeer(peerId); if (shouldInitiateCall(peerId)) initiateVoiceCall(peerId); }
         }
       }
+      sendBgSuppressParams();
       return localStream;
     }
 
     async function joinVoiceChannel(channelName) {
       try {
-        if (!localStream) await buildMicStream();
+        if (!localStream) await buildProcessedMicStream();
         if (pushToTalk) isMuted = true;
         localStream.getAudioTracks().forEach(t => t.enabled = !isMuted);
         updateMicIcons();
@@ -1757,11 +1949,9 @@
 
     async function leaveVoiceChannel() {
       stopScreenShare({ allowSignal: true, qos: 1 });
-      await closeAudioContext();
+      await closeDspContext();
       localStream = null; rawMicStream?.getTracks().forEach(t => t.stop()); rawMicStream = null;
-      loopbackEnabled = false; resetMicMeterUi();
-      document.getElementById('toggle-loopback-btn').textContent = 'Başlat';
-      audioModal.classList.add('hidden');
+      loopbackEnabled = false; resetMicMeterUi(); syncBgSuppressUi(); audioModal.classList.add('hidden');
       activeVoiceChannel = null; isSpeaking = false;
       if (members[myId]) { members[myId].voiceChannel = null; members[myId].speaking = false; }
       Object.keys(voicePeers).forEach(closeVoicePeer);
@@ -1793,21 +1983,39 @@
     }
     document.getElementById('toggle-sound-btn').addEventListener('click', () => { soundEnabled = !soundEnabled; applySoundUi(); savePrefs(); });
 
-    // --- SES AYARLARI UI ---
+    // --- AYARLAR UI ---
+    function syncBgSuppressUi() {
+      document.getElementById('opt-bg-suppress').checked = !!bgSuppressPrefs.enabled;
+      document.getElementById('bg-strength-slider').value = String(bgSuppressPrefs.strength);
+      const labels = { 1: 'DÜŞÜK', 2: 'ORTA', 3: 'YÜKSEK' };
+      document.getElementById('bg-strength-label').textContent = labels[bgSuppressPrefs.strength] || 'YÜKSEK';
+      document.getElementById('toggle-loopback-btn').textContent = loopbackEnabled ? 'Durdur' : 'Başlat';
+      const tag = document.getElementById('bg-suppress-tag');
+      tag.textContent = bgSuppressPrefs.enabled ? 'AKTİF' : 'KAPALI';
+      tag.className = bgSuppressPrefs.enabled ? 'text-[9px] font-black bg-[#ceff00] text-black px-1.5 py-0.5 uppercase' : 'text-[9px] font-black bg-[#262626] text-[#8e8e93] px-1.5 py-0.5 uppercase';
+      sendBgSuppressParams();
+    }
+
+    document.getElementById('opt-bg-suppress').addEventListener('change', (e) => {
+      bgSuppressPrefs.enabled = e.target.checked; savePrefs(); syncBgSuppressUi();
+      showToast(bgSuppressPrefs.enabled ? 'Arka Plan Sesleri Bastır aktif.' : 'Arka Plan Sesleri Bastır kapalı.', bgSuppressPrefs.enabled);
+    });
+    document.getElementById('bg-strength-slider').addEventListener('input', (e) => {
+      bgSuppressPrefs.strength = Number(e.target.value); savePrefs(); syncBgSuppressUi();
+    });
     document.getElementById('toggle-loopback-btn').addEventListener('click', async () => {
       loopbackEnabled = !loopbackEnabled;
       document.getElementById('toggle-loopback-btn').textContent = loopbackEnabled ? 'Durdur' : 'Başlat';
       try {
-        if (!localStream) await buildMicStream();
-        if (loopbackGain && audioContext) {
-          if (audioContext.state === 'suspended') await audioContext.resume();
-          loopbackGain.gain.setTargetAtTime(loopbackEnabled ? 0.8 : 0, audioContext.currentTime, 0.02);
+        if (!localStream) await buildProcessedMicStream();
+        if (loopbackGain && dspContext) {
+          if (dspContext.state === 'suspended') await dspContext.resume();
+          loopbackGain.gain.setTargetAtTime(loopbackEnabled ? 0.8 : 0, dspContext.currentTime, 0.02);
         }
       } catch (e) { loopbackEnabled = false; document.getElementById('toggle-loopback-btn').textContent = 'Başlat'; showToast('Mikrofon testi başlatılamadı!', true); }
     });
     document.getElementById('open-audio-settings-btn').addEventListener('click', async () => {
-      document.getElementById('toggle-loopback-btn').textContent = loopbackEnabled ? 'Durdur' : 'Başlat';
-      audioModal.classList.remove('hidden');
+      syncBgSuppressUi(); audioModal.classList.remove('hidden');
       try {
         const devices = await navigator.mediaDevices.enumerateDevices();
         const mics = devices.filter(d => d.kind === 'audioinput');
@@ -1820,23 +2028,23 @@
       } catch (e) {}
     });
     document.getElementById('close-audio-settings').addEventListener('click', () => {
-      loopbackEnabled = false; if (loopbackGain && audioContext) loopbackGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.02);
-      document.getElementById('toggle-loopback-btn').textContent = 'Başlat';
-      audioModal.classList.add('hidden');
+      loopbackEnabled = false; if (loopbackGain && dspContext) loopbackGain.gain.setTargetAtTime(0, dspContext.currentTime, 0.02);
+      syncBgSuppressUi(); audioModal.classList.add('hidden');
     });
     document.getElementById('apply-audio-devices').addEventListener('click', async () => {
       selectedMicId = document.getElementById('mic-device-select').value;
       selectedOutputId = document.getElementById('output-device-select').value;
+      bgSuppressPrefs.enabled = !!document.getElementById('opt-bg-suppress').checked;
+      bgSuppressPrefs.strength = Number(document.getElementById('bg-strength-slider').value);
       savePrefs();
       for (const id of Object.keys(members)) { const el = document.getElementById(`audio_${id}`); if (el) await applySinkId(el); }
       const wasLoopback = loopbackEnabled; loopbackEnabled = false;
-      if (loopbackGain && audioContext) loopbackGain.gain.setTargetAtTime(0, audioContext.currentTime, 0.02);
-      document.getElementById('toggle-loopback-btn').textContent = 'Başlat';
+      if (loopbackGain && dspContext) loopbackGain.gain.setTargetAtTime(0, dspContext.currentTime, 0.02);
       if (activeVoiceChannel || wasLoopback) {
-        try { await buildMicStream(); localStream.getAudioTracks().forEach(t => { t.enabled = !isMuted; }); showToast('Ses ayarları uygulandı!', true); }
+        try { await buildProcessedMicStream(); localStream.getAudioTracks().forEach(t => { t.enabled = !isMuted; }); showToast('Ses ayarları uygulandı!', true); }
         catch (e) { showToast('Mikrofon akışı açılamadı!', true); }
       }
-      audioModal.classList.add('hidden');
+      syncBgSuppressUi(); audioModal.classList.add('hidden');
     });
 
     // --- KADRO & SES ODALARI RENDER ---
@@ -1909,7 +2117,7 @@
       cleanupDone = true; stopClipRecorderCleanup(); cleanupRecorder();
       stopScreenShare({ allowSignal: true, qos: 1 }); publishSignal({ type: 'leave' }, { allowWhileLeaving: true, qos: 1 });
       isLeavingRoom = true; clearMqttTimers(); clearInterval(heartbeatTimer); clearInterval(sessionTimerInterval);
-      disposeAudioContextSync(); rawMicStream?.getTracks().forEach(t => t.stop()); localStream = null;
+      disposeDspContextSync(); rawMicStream?.getTracks().forEach(t => t.stop()); localStream = null;
       Object.keys(voicePeers).forEach(closeVoicePeer);
       Object.keys(streamPeers).forEach(k => { streamPeers[k]?.close(); delete streamPeers[k]; });
       const clientRef = mqttClient; mqttClient = null;
@@ -1921,4 +2129,3 @@
     window.addEventListener('pagehide', () => cleanupSession({ navigateHome: false }));
   </script>
 </body>
-</html>
