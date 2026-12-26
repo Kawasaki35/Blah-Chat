@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BLAH CHAT v0.16 — Arka Plan Sesleri Bastır</title>
+  <title>BLAH CHAT v0.16</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -41,28 +41,33 @@
     #screen-stage:fullscreen,
     #screen-stage:-webkit-full-screen,
     #screen-stage.focus-fullscreen {
-      position: fixed;
-      inset: 0;
-      z-index: 90;
-      width: 100vw;
-      height: 100vh;
-      max-width: none;
-      max-height: none;
-      display: flex;
-      flex-direction: column;
-      padding: 16px;
-      background: #000000;
-      border: none;
-      margin: 0;
+      position: fixed !important;
+      top: 0 !important;
+      left: 0 !important;
+      right: 0 !important;
+      bottom: 0 !important;
+      inset: 0 !important;
+      z-index: 9999 !important;
+      width: 100vw !important;
+      height: 100vh !important;
+      max-width: none !important;
+      max-height: none !important;
+      display: flex !important;
+      flex-direction: column !important;
+      padding: 16px !important;
+      background: #000000 !important;
+      border: none !important;
+      margin: 0 !important;
     }
     #screen-stage:fullscreen #screen-video,
     #screen-stage:-webkit-full-screen #screen-video,
     #screen-stage.focus-fullscreen #screen-video {
-      flex: 1;
-      min-height: 0;
-      max-height: none;
-      width: 100%;
-      height: 100%;
+      flex: 1 !important;
+      min-height: 0 !important;
+      max-height: none !important;
+      width: 100% !important;
+      height: 100% !important;
+      object-fit: contain !important;
     }
     input[type="range"].volt-slider {
       accent-color: #ceff00;
@@ -1506,20 +1511,23 @@
       }
 
       screenStage.classList.remove('hidden');
+
       const reqFs = screenStage.requestFullscreen || screenStage.webkitRequestFullscreen;
       if (reqFs) {
         try {
-          await reqFs.call(screenStage, { navigationUI: 'hide' });
+          await reqFs.call(screenStage);
           syncFullscreenButtonUi();
           return;
-        } catch (e) {
-          try {
-            await reqFs.call(screenStage);
-            syncFullscreenButtonUi();
-            return;
-          } catch (e2) {}
-        }
+        } catch (e) {}
       }
+
+      if (typeof screenVideo.webkitEnterFullscreen === 'function') {
+        try {
+          screenVideo.webkitEnterFullscreen();
+          return;
+        } catch (e) {}
+      }
+
       screenStage.classList.add('focus-fullscreen');
       syncFullscreenButtonUi();
     }
