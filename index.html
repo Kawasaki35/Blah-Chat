@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BLAH CHAT v0.16 </title>
+  <title>BLAH CHAT v0.17 </title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -39,6 +39,7 @@
     }
     .animate-pulse-dot { animation: pulse-dot 1.6s infinite; }
     #screen-stage:fullscreen,
+    #screen-stage:-webkit-full-screen,
     #screen-stage.focus-fullscreen {
       position: fixed;
       inset: 0;
@@ -50,11 +51,15 @@
       padding: 16px;
       background: #000000;
       border: none;
+      overflow: hidden;
     }
     #screen-stage:fullscreen #screen-video,
+    #screen-stage:-webkit-full-screen #screen-video,
     #screen-stage.focus-fullscreen #screen-video {
-      flex: 1;
-      max-height: none;
+      flex: 1 1 auto;
+      min-height: 0;
+      max-height: none !important;
+      width: 100%;
       height: 100%;
     }
     input[type="range"].volt-slider {
@@ -1463,15 +1468,71 @@
     document.getElementById('toggle-fullscreen-btn').addEventListener('click', toggleScreenFullscreen);
     screenVideo.addEventListener('dblclick', () => { if (!screenStage.classList.contains('hidden')) toggleScreenFullscreen(); });
 
+    function getFullscreenElement() {
+      return document.fullscreenElement || document.webkitFullscreenElement || document.mozFullScreenElement || document.msFullscreenElement || null;
+    }
+
+    function syncFullscreenButtonUi() {
+      const btn = document.getElementById('toggle-fullscreen-btn');
+      if (!btn) return;
+      const isFs = getFullscreenElement() === screenStage || screenStage.classList.contains('focus-fullscreen');
+      btn.textContent = isFs ? 'Tam Ekrandan Çık' : 'Tam Ekran';
+    }
+
     async function toggleScreenFullscreen() {
-      if (document.fullscreenElement === screenStage || screenStage.classList.contains('focus-fullscreen')) {
+      const fsEl = getFullscreenElement();
+      if (fsEl === screenStage || screenStage.classList.contains('focus-fullscreen')) {
         screenStage.classList.remove('focus-fullscreen');
-        if (document.fullscreenElement && document.exitFullscreen) { try { await document.exitFullscreen(); } catch (e) {} }
+        if (fsEl) {
+          try {
+            if (document.exitFullscreen) await document.exitFullscreen();
+            else if (document.webkitExitFullscreen) await document.webkitExitFullscreen();
+            else if (document.msExitFullscreen) await document.msExitFullscreen();
+          } catch (e) {}
+        }
+        syncFullscreenButtonUi();
         return;
       }
       screenStage.classList.remove('hidden');
-      if (screenStage.requestFullscreen) { try { await screenStage.requestFullscreen(); return; } catch (e) {} }
+      const reqFs = screenStage.requestFullscreen
+        || screenStage.webkitRequestFullscreen
+        || screenStage.mozRequestFullScreen
+        || screenStage.msRequestFullscreen;
+      if (reqFs) {
+        try {
+          await reqFs.call(screenStage);
+          syncFullscreenButtonUi();
+          return;
+        } catch (e) {}
+      }
       screenStage.classList.add('focus-fullscreen');
+      syncFullscreenButtonUi();
+    }
+
+    ['fullscreenchange', 'webkitfullscreenchange', 'mozfullscreenchange', 'MSFullscreenChange'].forEach(evt => {
+      document.addEventListener(evt, () => {
+        if (getFullscreenElement() !== screenStage) {
+          screenStage.classList.remove('focus-fullscreen');
+        }
+        syncFullscreenButtonUi();
+      });
+    });
+
+    function buildDisplayMediaConstraints(is1080, withAudio) {
+      const targetW = is1080 ? 1920 : 1280;
+      const targetH = is1080 ? 1080 : 720;
+      const targetFps = is1080 ? 60 : 30;
+      return {
+        video: {
+          width: { ideal: targetW, max: 1920 },
+          height: { ideal: targetH, max: 1080 },
+          frameRate: { ideal: targetFps, max: 60 }
+        },
+        audio: withAudio ? { echoCancellation: false, noiseSuppression: false, autoGainControl: false } : false,
+        surfaceSwitching: 'include',
+        monitorTypeSurfaces: 'include',
+        selfBrowserSurface: 'include'
+      };
     }
 
     async function startScreenShare() {
@@ -1479,17 +1540,53 @@
       if (!navigator.mediaDevices?.getDisplayMedia) return showToast('Ekran paylaşımı desteklenmiyor!', true);
       const is1080 = document.getElementById('screen-quality-select').value === '1080x60';
       try {
-        try { screenStream = await navigator.mediaDevices.getDisplayMedia({ video: { width: { ideal: is1080 ? 1920 : 1280 }, height: { ideal: is1080 ? 1080 : 720 }, frameRate: { ideal: is1080 ? 60 : 30 } }, audio: true }); }
-        catch (e) { screenStream = await navigator.mediaDevices.getDisplayMedia({ video: { width: { ideal: is1080 ? 1920 : 1280 }, height: { ideal: is1080 ? 1080 : 720 }, frameRate: { ideal: is1080 ? 60 : 30 } }, audio: false }); }
+        let stream = null;
+        try {
+          stream = await navigator.mediaDevices.getDisplayMedia(buildDisplayMediaConstraints(is1080, true));
+        } catch (audioErr) {
+          if (audioErr && (audioErr.name === 'NotAllowedError' || audioErr.name === 'AbortError')) throw audioErr;
+          try {
+            stream = await navigator.mediaDevices.getDisplayMedia(buildDisplayMediaConstraints(is1080, false));
+          } catch (plainErr) {
+            if (plainErr && (plainErr.name === 'NotAllowedError' || plainErr.name === 'AbortError')) throw plainErr;
+            stream = await navigator.mediaDevices.getDisplayMedia({ video: true, audio: false });
+          }
+        }
+        if (!stream || !stream.getVideoTracks().length) {
+          showToast('Pencere veya ekran seçilemedi!', true);
+          return;
+        }
+        if (screenStream) {
+          screenStream.getTracks().forEach(t => t.stop());
+        }
+        screenStream = stream;
         stoppedStreamOwners.delete(myId); myStreamSeq += 1;
         activeStreams[myId] = { ownerId: myId, ownerName: safeName(myName), quality: is1080 ? '1080p60' : '720p30', viewers: [], hasAudio: screenStream.getAudioTracks().length > 0, seq: myStreamSeq };
         if (members[myId]) members[myId].sharingScreen = true;
         document.getElementById('share-screen-btn').textContent = 'Yayını Kapat';
         publishSignal({ type: 'stream_announce', stream: activeStreams[myId] });
         renderMembers();
-        if (!watchingStreamOwnerId) openOwnPreview();
-        screenStream.getVideoTracks()[0].addEventListener('ended', () => stopScreenShare({ allowSignal: true, qos: 1 }));
-      } catch (e) {}
+        if (!watchingStreamOwnerId || watchingStreamOwnerId === myId) openOwnPreview();
+        const vTrack = screenStream.getVideoTracks()[0];
+        vTrack.addEventListener('ended', () => stopScreenShare({ allowSignal: true, qos: 1 }), { once: true });
+        for (const [key, pc] of Object.entries(streamPeers)) {
+          if (!key.startsWith('sender_')) continue;
+          const peerId = key.slice('sender_'.length);
+          const vSender = pc.getSenders().find(s => s.track?.kind === 'video');
+          if (vSender) {
+            try { await vSender.replaceTrack(vTrack); } catch (e) { initiateStreamCall(peerId, true, pc._watchSeq || 0); }
+          }
+        }
+        showToast('Yayın başlatıldı!', true);
+      } catch (e) {
+        if (e?.name === 'NotAllowedError' || e?.name === 'AbortError') {
+          showToast('Pencere seçimi iptal edildi.', false);
+        } else if (window.location.protocol !== 'https:' && !['localhost', '127.0.0.1'].includes(window.location.hostname)) {
+          showToast('Yayın için HTTPS veya localhost gerekli!', true);
+        } else {
+          showToast('Yayın başlatılamadı!', true);
+        }
+      }
     }
 
     function openOwnPreview() {
@@ -1533,7 +1630,7 @@
       }
       if (screenStream) openOwnPreview(); else { hideStage(); renderMembers(); }
     }
-    function hideStage() { watchingStreamOwnerId = null; screenVideo.srcObject = null; resetScreenAudio(); screenStage.classList.add('hidden'); }
+    function hideStage() { watchingStreamOwnerId = null; screenVideo.srcObject = null; resetScreenAudio(); screenStage.classList.remove('focus-fullscreen'); screenStage.classList.add('hidden'); syncFullscreenButtonUi(); }
     function updateViewerCountUi() { document.getElementById('screen-viewer-count').textContent = `${watchingStreamOwnerId ? (activeStreams[watchingStreamOwnerId]?.viewers?.length || 0) : 0} izleyici`; }
 
     const screenVolSlider = document.getElementById('screen-volume-slider');
@@ -1616,6 +1713,7 @@
       if (watchingStreamOwnerId === ownerId && ownerId !== myId) {
         if (screenVideo.srcObject !== ms) { screenVideo.srcObject = ms; screenVideo.muted = true; screenVideo.play().catch(() => {}); }
         if (track.kind === 'audio') attachScreenAudio(ownerId, ms);
+        else document.getElementById('screen-status-label').textContent = ms.getAudioTracks().length ? 'SES AKTİF' : 'YAYINDA';
       }
     }
     function createStreamPeer(role, targetId, seq = 0) {
