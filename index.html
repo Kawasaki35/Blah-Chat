@@ -3,9 +3,9 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BLAH CHAT v0.15.0 — Kararlı Sürüm</title>
+  <title>BLAH CHAT v0.15.2 — Kararlı Sürüm</title>
   <script src="https://cdn.tailwindcss.com"></script>
-  <script src="https://unpkg.com/mqtt@5.10.4/dist/mqtt.min.js"></script>
+  <script src="https://unpkg.com/mqtt@5.10.4/dist/mqtt.min.js" onerror="var s=document.createElement('script');s.src='https://cdn.jsdelivr.net/npm/mqtt@5.10.4/dist/mqtt.min.js';document.head.appendChild(s);"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
   <style>
     :root {
@@ -76,7 +76,7 @@
           <div>
             <div class="flex items-center gap-2">
               <h1 class="text-2xl font-black tracking-tight uppercase">BLAH CHAT</h1>
-              <span class="text-[10px] font-extrabold bg-[#ceff00] text-black px-1.5 py-0.5 uppercase tracking-wider">v0.15.0</span>
+              <span class="text-[10px] font-extrabold bg-[#ceff00] text-black px-1.5 py-0.5 uppercase tracking-wider">v0.15.2</span>
             </div>
             <p class="text-xs text-[#8e8e93] uppercase tracking-widest mt-0.5">30 Kişilik P2P Ses, Yayın & Ping İzleme</p>
           </div>
@@ -117,7 +117,7 @@
 
         <div class="pt-3 border-t border-[#262626] space-y-3">
           <button id="create-room-btn" type="button"
-            class="w-full bg-white hover:bg-[#e5e5e5] text-black font-extrabold uppercase tracking-wider py-3.5 transition text-xs">
+            class="w-full bg-white hover:bg-[#e5e5e5] text-black font-extrabold uppercase tracking-wider py-3.5 transition text-xs cursor-pointer">
             + Yeni Oturum Başlat (Kurucu)
           </button>
 
@@ -131,7 +131,7 @@
             <input id="room-code-input" type="text" maxlength="12" placeholder="BLAH-XXXX"
               class="flex-1 bg-black text-white uppercase px-4 py-3 border border-[#2c2c2e] focus:border-white focus:outline-none text-sm font-mono tracking-wider" />
             <button id="join-room-btn" type="button"
-              class="bg-[#161616] hover:bg-white hover:text-black border border-white text-white font-extrabold uppercase tracking-wider px-6 py-3 transition text-xs">
+              class="bg-[#161616] hover:bg-white hover:text-black border border-white text-white font-extrabold uppercase tracking-wider px-6 py-3 transition text-xs cursor-pointer">
               Katıl
             </button>
           </div>
@@ -145,7 +145,7 @@
 
     <!-- EN SOL ŞERİT -->
     <div class="w-[68px] bg-black flex flex-col items-center py-4 gap-3 shrink-0 border-r border-[#262626]">
-      <div class="w-11 h-11 bg-white text-black font-black flex items-center justify-center text-[11px] tracking-tighter cursor-pointer" title="BLAH CHAT v0.15.0">
+      <div class="w-11 h-11 bg-white text-black font-black flex items-center justify-center text-[11px] tracking-tighter cursor-pointer" title="BLAH CHAT v0.15.2">
         BLAH
       </div>
       <div class="w-6 h-[1px] bg-[#262626]"></div>
@@ -188,7 +188,7 @@
         <div class="truncate">
           <div class="flex items-center gap-1.5">
             <span class="text-white font-black text-xs uppercase tracking-wider">BLAH CHAT</span>
-            <span class="text-[9px] font-black bg-white text-black px-1">v0.15.0</span>
+            <span class="text-[9px] font-black bg-white text-black px-1">v0.15.2</span>
           </div>
           <div class="flex items-center gap-1.5 mt-0.5">
             <span id="room-badge" class="text-[11px] font-mono text-[#8e8e93] cursor-pointer hover:text-white" title="Kopyalamak için tıkla">BLAH-0000</span>
@@ -197,8 +197,8 @@
         </div>
         <div class="text-right">
           <div id="session-timer" class="text-[11px] font-mono text-white font-bold">00:00</div>
-          <div class="flex items-center justify-end gap-1 text-[9px] text-[#ceff00] uppercase font-bold">
-            <span id="conn-dot" class="w-1.5 h-1.5 rounded-full bg-[#ceff00]"></span> <span id="conn-label">CANLI</span>
+          <div class="flex items-center justify-end gap-1 text-[9px] text-[#8e8e93] uppercase font-bold">
+            <span id="conn-dot" class="w-1.5 h-1.5 rounded-full bg-[#8e8e93]"></span> <span id="conn-label">BAĞLANIYOR</span>
           </div>
         </div>
       </div>
@@ -322,7 +322,7 @@
       <div class="h-14 px-5 border-b border-[#262626] flex items-center justify-between shrink-0 gap-2">
         <div class="flex items-center gap-3 min-w-0">
           <span id="current-channel-title" class="text-white font-black text-sm uppercase tracking-wider truncate"># genel-sohbet</span>
-          <span class="hidden lg:inline text-[11px] text-[#8e8e93] border-l border-[#262626] pl-3 uppercase tracking-wider">v0.15.0 • P2P 30 Üye</span>
+          <span class="hidden lg:inline text-[11px] text-[#8e8e93] border-l border-[#262626] pl-3 uppercase tracking-wider">v0.15.2 • P2P 30 Üye</span>
         </div>
         <div class="flex items-center gap-2 shrink-0">
           <button id="toggle-members-drawer-btn" type="button" title="Kadro Panelini Aç/Kapat"
@@ -338,6 +338,11 @@
             <span id="top-room-code" class="font-mono bg-black text-white px-1.5 py-0.5 text-[11px]">BLAH-0000</span>
           </button>
         </div>
+      </div>
+
+      <!-- PIN Doğrulama Bekleme Bandı -->
+      <div id="pin-verify-banner" class="hidden border-b border-[#262626] bg-[#161616] px-5 py-2 text-xs text-[#ceff00] font-bold uppercase tracking-wider">
+        Oda erişimi ve PIN doğrulaması bekleniyor...
       </div>
 
       <!-- Kanal Sabitlenmiş Mesaj Bandı -->
@@ -396,6 +401,9 @@
       </div>
     </div>
 
+    <!-- MOBİL KADRO ARKA PLAN KARARTMA -->
+    <div id="members-drawer-backdrop" class="hidden fixed inset-0 bg-black/70 z-30 md:hidden"></div>
+
     <!-- SAĞ ÜYE LİSTESİ (MASAÜSTÜ + MOBİL ÇEKMECE) -->
     <div id="members-drawer" class="w-72 bg-[#0d0d0d] hidden md:flex flex-col shrink-0 border-l border-[#262626] fixed md:static inset-y-0 right-0 z-40 shadow-2xl md:shadow-none">
       <div class="h-14 px-4 border-b border-[#262626] flex items-center justify-between text-[11px] font-extrabold uppercase tracking-widest text-[#8e8e93]">
@@ -413,7 +421,7 @@
   <div id="audio-settings-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
     <div class="bg-[#0d0d0d] border border-white w-full max-w-lg p-6 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
-        <h2 class="text-sm font-black uppercase tracking-wider text-[#ceff00]">Ayarlar • v0.15.0</h2>
+        <h2 class="text-sm font-black uppercase tracking-wider text-[#ceff00]">Ayarlar • v0.15.2</h2>
         <button id="close-audio-settings" type="button" class="text-xs font-bold uppercase text-[#8e8e93] hover:text-white">Kapat</button>
       </div>
 
@@ -515,9 +523,9 @@
   <div id="remote-audios" style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;"></div>
 
   <script>
-    const STORAGE_KEY = 'blah_chat_v015_0_prefs';
-    const LEGACY_KEYS = ['blah_chat_v014_20_prefs', 'blah_chat_v014_19_prefs', 'blah_chat_v014_14_prefs'];
-    const TOPIC_PREFIX = 'blahchat/v15_0';
+    const STORAGE_KEY = 'blah_chat_v015_2_prefs';
+    const LEGACY_KEYS = ['blah_chat_v015_1_prefs', 'blah_chat_v015_0_prefs', 'blah_chat_v014_20_prefs'];
+    const TOPIC_PREFIX = 'blahchat/v15_2';
     const ALLOWED_CHANNELS = ['genel', 'oyun', 'muzik'];
     const ALLOWED_COLORS = ['#ffffff', '#ceff00', '#a1a1aa', '#52525b', '#27272a'];
     const MAX_ICE_QUEUE = 128;
@@ -532,7 +540,6 @@
       'Dinlenme': 'dinlenme'
     };
     const BROKERS = ['wss://broker.emqx.io:8084/mqtt', 'wss://broker.hivemq.com:8884/mqtt'];
-    // Üretimde 30 kişilik P2P için TURN sunucularını buraya ekleyin:
     const TURN_SERVERS = [];
     const ICE_SERVERS = {
       iceServers: [
@@ -544,10 +551,37 @@
     };
     const VOICE_LOCK_TTL_MS = 4000;
 
+    // Güvenli storage sarmalayıcı (file:// veya sandbox sekmede asla çökmez)
+    const memoryStorage = {};
+    function safeGetStorage(key) {
+      try { return window.localStorage.getItem(key); } catch (e) { return memoryStorage[key] || null; }
+    }
+    function safeSetStorage(key, val) {
+      memoryStorage[key] = val;
+      try { window.localStorage.setItem(key, val); } catch (e) {}
+    }
+
+    function loadPrefs() {
+      try {
+        const cur = safeGetStorage(STORAGE_KEY);
+        if (cur) return JSON.parse(cur);
+        for (const k of LEGACY_KEYS) {
+          const old = safeGetStorage(k);
+          if (old) return JSON.parse(old);
+        }
+      } catch (e) {}
+      return {};
+    }
+
+    function sanitizeColor(hex) {
+      const low = String(hex || '').toLowerCase();
+      return ALLOWED_COLORS.includes(low) ? low : '#ffffff';
+    }
+
     const prefs = loadPrefs();
     const myId = 'u_' + Math.random().toString(36).substring(2, 10);
     let myName = prefs.name || '', myColor = sanitizeColor(prefs.color || '#ffffff'), myStatus = prefs.status || 'Müsait', roomCode = '';
-    let roomPin = '', isRoomCreator = false, pinVerified = false;
+    let roomPin = '', isRoomCreator = false, pinVerified = false, pinVerifyTimer = null;
     let activeTextChannel = 'genel', activeVoiceChannel = null;
     let isMuted = false, isDeafened = !!prefs.deafened, isSpeaking = false, pushToTalk = !!prefs.ptt, soundEnabled = prefs.sound !== false;
     let selectedMicId = prefs.micId || '', selectedOutputId = prefs.outputId || '';
@@ -583,8 +617,8 @@
     let renderMembersPending = false;
 
     const members = {};
-    const peerStats = {}; // { [peerId]: { rttMs, lossPct } }
-    const prevPacketStats = {}; // { [peerId]: { packetsLost, packetsReceived } }
+    const peerStats = {};
+    const prevPacketStats = {};
     const activeStreams = {};
     const channelMessages = { genel: [], oyun: [], muzik: [] };
     const pinnedMessages = { genel: null, oyun: null, muzik: null };
@@ -606,11 +640,20 @@
     const streamIceQueue = {};
     const viewerMediaStreams = {};
 
+    const lobbyScreen = document.getElementById('lobby-screen');
+    const appScreen = document.getElementById('app-screen');
+    const usernameInput = document.getElementById('username-input');
+    const roomCodeInput = document.getElementById('room-code-input');
+    const roomPinInput = document.getElementById('room-pin-input');
+    const lobbyStatus = document.getElementById('lobby-status');
+    const lobbyStatusText = document.getElementById('lobby-status-text');
+    const screenStage = document.getElementById('screen-stage');
+    const screenVideo = document.getElementById('screen-video');
+    const audioModal = document.getElementById('audio-settings-modal');
+    const membersDrawer = document.getElementById('members-drawer');
+    const membersDrawerBackdrop = document.getElementById('members-drawer-backdrop');
+
     function isAllowedChannel(ch) { return ALLOWED_CHANNELS.includes(String(ch || '')); }
-    function sanitizeColor(hex) {
-      const low = String(hex || '').toLowerCase();
-      return ALLOWED_COLORS.includes(low) ? low : '#ffffff';
-    }
     function safeName(val, fallback = 'Üye') {
       const s = String(val || '').trim();
       return s ? s.slice(0, 20) : fallback;
@@ -642,6 +685,219 @@
       if (typeof url !== 'string' || url.length > MAX_DATA_URL_CHARS) return false;
       return /^data:audio\/(webm|ogg|mp4|mpeg)(?:;[^;,]+)*;base64,[A-Za-z0-9+/=]+$/i.test(url);
     }
+
+    function savePrefs() {
+      try {
+        safeSetStorage(STORAGE_KEY, JSON.stringify({
+          name: myName, color: myColor, status: myStatus, ptt: pushToTalk,
+          deafened: isDeafened, sound: soundEnabled, micId: selectedMicId, outputId: selectedOutputId,
+          screenVolume, userVolumes, ...audioDspPrefs
+        }));
+      } catch (e) {}
+    }
+
+    function showToast(msg, isAlert = false) {
+      const toast = document.getElementById('toast');
+      if (!toast) return;
+      clearTimeout(toastTimer);
+      toast.textContent = msg;
+      toast.className = `fixed bottom-5 right-5 z-50 text-xs font-extrabold uppercase tracking-wider px-4 py-3 shadow-2xl ${isAlert ? 'bg-[#ceff00] text-black' : 'bg-white text-black'}`;
+      toast.classList.remove('hidden');
+      toastTimer = setTimeout(() => toast.classList.add('hidden'), 3000);
+    }
+
+    function generateRoomCode() {
+      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+      let code = 'BLAH-';
+      for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
+      return code;
+    }
+
+    function getHostId() {
+      const list = Object.values(members).sort((a, b) => (a.joinedAt - b.joinedAt) || String(a.id).localeCompare(String(b.id)));
+      return list.length ? list[0].id : myId;
+    }
+
+    function syncHostPinBadge() {
+      const badge = document.getElementById('room-pin-badge');
+      if (!badge) return;
+      if (getHostId() === myId && !isRoomCreator) {
+        roomPin = '';
+      }
+      badge.classList.toggle('hidden', !roomPin);
+    }
+
+    function getAvatarTextColor(bgHex) {
+      const safe = sanitizeColor(bgHex);
+      return ['#ffffff', '#ceff00', '#a1a1aa'].includes(safe) ? '#000000' : '#ffffff';
+    }
+
+    function setPinVerifiedState(verified) {
+      pinVerified = !!verified;
+      clearTimeout(pinVerifyTimer);
+      pinVerifyTimer = null;
+      const banner = document.getElementById('pin-verify-banner');
+      if (banner) banner.classList.toggle('hidden', pinVerified);
+      if (pinVerified) {
+        renderPinnedBanner();
+        renderChatMessages({ forceBottom: true });
+      }
+    }
+
+    // Lobi giriş alanları ve butonları hemen bağlanır
+    usernameInput.value = myName;
+    document.querySelectorAll('.color-opt').forEach(btn => {
+      btn.classList.toggle('ring-2', btn.dataset.color === myColor);
+      btn.classList.toggle('ring-[#ceff00]', btn.dataset.color === myColor);
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.color-opt').forEach(b => b.classList.remove('ring-2', 'ring-[#ceff00]'));
+        btn.classList.add('ring-2', 'ring-[#ceff00]');
+        myColor = sanitizeColor(btn.dataset.color);
+        savePrefs();
+      });
+    });
+
+    try {
+      const urlParams = new URLSearchParams(window.location.search);
+      if (urlParams.get('room')) {
+        const norm = normalizeRoomCode(urlParams.get('room'));
+        if (norm) roomCodeInput.value = norm;
+      }
+    } catch (e) {}
+
+    function enterAppWorkspaceImmediately() {
+      sessionStart = sessionStart || Date.now();
+      startSessionTimer();
+
+      members[myId] = {
+        id: myId, name: safeName(myName), color: myColor, status: myStatus,
+        voiceChannel: activeVoiceChannel, muted: isMuted, speaking: false,
+        sharingScreen: !!screenStream, joinedAt: members[myId]?.joinedAt || Date.now(), lastSeen: Date.now()
+      };
+
+      try {
+        if (window.location.protocol.startsWith('http')) {
+          window.history.replaceState({}, '', `${window.location.pathname}?room=${roomCode}`);
+        }
+      } catch (e) {}
+
+      lobbyStatus.classList.add('hidden');
+      lobbyScreen.classList.add('hidden');
+      appScreen.classList.remove('hidden');
+
+      document.getElementById('room-badge').textContent = roomCode;
+      document.getElementById('top-room-code').textContent = roomCode;
+      syncHostPinBadge();
+      document.getElementById('my-name-display').textContent = safeName(myName);
+      document.getElementById('status-select').value = myStatus;
+      const myAv = document.getElementById('my-avatar');
+      myAv.textContent = safeInitial(myName);
+      myAv.style.backgroundColor = myColor;
+      myAv.style.color = getAvatarTextColor(myColor);
+
+      if (!isRoomCreator && !pinVerified) {
+        document.getElementById('pin-verify-banner').classList.remove('hidden');
+        clearTimeout(pinVerifyTimer);
+        pinVerifyTimer = setTimeout(() => {
+          if (!pinVerified && !isLeavingRoom) setPinVerifiedState(true);
+        }, 1500);
+      }
+
+      applyPttUi();
+      applySoundUi();
+      applyDeafenUi();
+      applyScreenVolumeUi();
+      syncIsolationControlsUi();
+      updateClipButtonUi();
+      renderPinnedBanner();
+      renderChatMessages({ forceBottom: true });
+      scheduleRenderMembers(true);
+    }
+
+    document.getElementById('create-room-btn').addEventListener('click', () => {
+      try {
+        const name = (usernameInput.value || '').trim();
+        if (!name) {
+          usernameInput.focus();
+          return showToast('Lütfen üye adını gir!', true);
+        }
+        const rawPin = (roomPinInput.value || '').trim();
+        const pinVal = sanitizePin(rawPin);
+        if (rawPin && pinVal.length !== 4) {
+          roomPinInput.focus();
+          return showToast('Oda PIN 4 haneli rakam olmalı!', true);
+        }
+        clearMqttTimers();
+        myName = name;
+        savePrefs();
+        roomCode = generateRoomCode();
+        roomPin = pinVal;
+        isRoomCreator = true;
+        setPinVerifiedState(true);
+        resetSessionFlagsForConnect();
+        consecutiveBrokerFailures = 0;
+
+        enterAppWorkspaceImmediately();
+        connectToRoom(0);
+      } catch (err) {
+        showToast('Hata: ' + (err?.message || 'Oturum açılamadı'), true);
+      }
+    });
+
+    document.getElementById('join-room-btn').addEventListener('click', () => {
+      try {
+        const name = (usernameInput.value || '').trim();
+        const normCode = normalizeRoomCode(roomCodeInput.value);
+        if (!name) {
+          usernameInput.focus();
+          return showToast('Lütfen üye adını gir!', true);
+        }
+        if (!normCode) {
+          roomCodeInput.focus();
+          return showToast('Geçerli bir oda kodu gir (ör. BLAH-A1B2)!', true);
+        }
+        const pinVal = sanitizePin(roomPinInput.value);
+        clearMqttTimers();
+        myName = name;
+        savePrefs();
+        roomCode = normCode;
+        roomCodeInput.value = normCode;
+        roomPin = pinVal;
+        isRoomCreator = false;
+        setPinVerifiedState(false);
+        resetSessionFlagsForConnect();
+        consecutiveBrokerFailures = 0;
+
+        enterAppWorkspaceImmediately();
+        connectToRoom(0);
+      } catch (err) {
+        showToast('Hata: ' + (err?.message || 'Odaya katılınamadı'), true);
+      }
+    });
+
+    usernameInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        if (roomCodeInput.value.trim()) document.getElementById('join-room-btn').click();
+        else document.getElementById('create-room-btn').click();
+      }
+    });
+
+    roomCodeInput.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        document.getElementById('join-room-btn').click();
+      }
+    });
+
+    document.getElementById('cancel-connect-btn').addEventListener('click', () => {
+      clearMqttTimers();
+      clearTimeout(pinVerifyTimer);
+      isLeavingRoom = true;
+      if (mqttClient) { try { mqttClient.end(true); } catch (e) {} mqttClient = null; }
+      lobbyStatus.classList.add('hidden');
+      showToast('Bağlantı iptal edildi.');
+    });
 
     function scheduleRenderMembers(immediate = false) {
       if (immediate) {
@@ -678,12 +934,15 @@
         }
         try {
           const report = await pc.getStats();
-          let rttMs = null;
+          let nominatedRttMs = null;
+          let fallbackRttMs = null;
           let lossPct = 0;
 
           report.forEach(stat => {
             if (stat.type === 'candidate-pair' && stat.state === 'succeeded' && typeof stat.currentRoundTripTime === 'number') {
-              rttMs = Math.round(stat.currentRoundTripTime * 1000);
+              const ms = Math.round(stat.currentRoundTripTime * 1000);
+              if (stat.nominated) nominatedRttMs = ms;
+              else if (fallbackRttMs === null) fallbackRttMs = ms;
             }
             if (stat.type === 'inbound-rtp' && stat.kind === 'audio' && typeof stat.packetsReceived === 'number') {
               const lost = stat.packetsLost || 0;
@@ -699,6 +958,7 @@
             }
           });
 
+          const rttMs = nominatedRttMs !== null ? nominatedRttMs : fallbackRttMs;
           if (rttMs !== null) {
             peerStats[peerId] = { rttMs, lossPct };
             sumRtt += rttMs;
@@ -795,7 +1055,7 @@
         try { mediaRecorder.stop(); } catch (e) { cleanupRecorder(); }
         return;
       }
-      if (!isAllowedChannel(activeTextChannel)) return;
+      if (!isAllowedChannel(activeTextChannel) || !pinVerified) return;
       if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
         return showToast('Bu tarayıcı ses kaydını desteklemiyor!', true);
       }
@@ -1057,26 +1317,31 @@
       return true;
     }
 
-    const lobbyScreen = document.getElementById('lobby-screen');
-    const appScreen = document.getElementById('app-screen');
-    const usernameInput = document.getElementById('username-input');
-    const roomCodeInput = document.getElementById('room-code-input');
-    const roomPinInput = document.getElementById('room-pin-input');
-    const lobbyStatus = document.getElementById('lobby-status');
-    const lobbyStatusText = document.getElementById('lobby-status-text');
-    const screenStage = document.getElementById('screen-stage');
-    const screenVideo = document.getElementById('screen-video');
-    const audioModal = document.getElementById('audio-settings-modal');
-    const membersDrawer = document.getElementById('members-drawer');
+    // Mobil Kadro çekmecesi
+    function setMembersDrawerOpen(open) {
+      if (open) {
+        membersDrawer.classList.remove('hidden');
+        membersDrawer.classList.add('flex');
+        membersDrawerBackdrop.classList.remove('hidden');
+      } else {
+        membersDrawer.classList.add('hidden');
+        membersDrawer.classList.remove('flex');
+        membersDrawerBackdrop.classList.add('hidden');
+      }
+    }
 
-    // Mobil Kadro çekmecesi kontrolü
     document.getElementById('toggle-members-drawer-btn').addEventListener('click', () => {
-      membersDrawer.classList.toggle('hidden');
-      membersDrawer.classList.toggle('flex');
+      const isHidden = membersDrawer.classList.contains('hidden');
+      setMembersDrawerOpen(isHidden);
     });
-    document.getElementById('close-members-drawer-btn').addEventListener('click', () => {
-      membersDrawer.classList.add('hidden');
-      membersDrawer.classList.remove('flex');
+    document.getElementById('close-members-drawer-btn').addEventListener('click', () => setMembersDrawerOpen(false));
+    membersDrawerBackdrop.addEventListener('click', () => setMembersDrawerOpen(false));
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 768) {
+        membersDrawerBackdrop.classList.add('hidden');
+        membersDrawer.classList.add('hidden');
+        membersDrawer.classList.remove('flex');
+      }
     });
 
     function isAnyModalOrInputFocused() {
@@ -1085,12 +1350,17 @@
       return tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT';
     }
 
-    // Merkezi klavye yöneticisi
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && screenStage.classList.contains('focus-fullscreen')) {
-        screenStage.classList.remove('focus-fullscreen');
-        updateFullscreenButtonLabel();
-        return;
+      if (e.key === 'Escape') {
+        if (!membersDrawerBackdrop.classList.contains('hidden')) {
+          setMembersDrawerOpen(false);
+          return;
+        }
+        if (screenStage.classList.contains('focus-fullscreen')) {
+          screenStage.classList.remove('focus-fullscreen');
+          updateFullscreenButtonLabel();
+          return;
+        }
       }
       if (isAnyModalOrInputFocused()) return;
       if (e.altKey && !e.ctrlKey && !e.metaKey && e.code === 'KeyR') {
@@ -1131,45 +1401,6 @@
     }
     window.addEventListener('pointerdown', unlockRemoteAudios, { passive: true });
 
-    function loadPrefs() {
-      try {
-        const cur = localStorage.getItem(STORAGE_KEY);
-        if (cur) return JSON.parse(cur);
-        for (const k of LEGACY_KEYS) {
-          const old = localStorage.getItem(k);
-          if (old) return JSON.parse(old);
-        }
-      } catch (e) {}
-      return {};
-    }
-    function savePrefs() {
-      try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify({
-          name: myName, color: myColor, status: myStatus, ptt: pushToTalk,
-          deafened: isDeafened, sound: soundEnabled, micId: selectedMicId, outputId: selectedOutputId,
-          screenVolume, userVolumes, ...audioDspPrefs
-        }));
-      } catch (e) {}
-    }
-
-    usernameInput.value = myName;
-    document.querySelectorAll('.color-opt').forEach(btn => {
-      btn.classList.toggle('ring-2', btn.dataset.color === myColor);
-      btn.classList.toggle('ring-[#ceff00]', btn.dataset.color === myColor);
-      btn.addEventListener('click', () => {
-        document.querySelectorAll('.color-opt').forEach(b => b.classList.remove('ring-2', 'ring-[#ceff00]'));
-        btn.classList.add('ring-2', 'ring-[#ceff00]');
-        myColor = sanitizeColor(btn.dataset.color);
-        savePrefs();
-      });
-    });
-
-    const urlParams = new URLSearchParams(window.location.search);
-    if (urlParams.get('room')) {
-      const norm = normalizeRoomCode(urlParams.get('room'));
-      if (norm) roomCodeInput.value = norm;
-    }
-
     function playBeep(freq = 620, duration = 0.06) {
       if (!soundEnabled) return;
       try {
@@ -1180,32 +1411,6 @@
         osc.connect(gain); gain.connect(sharedBeepCtx.destination);
         osc.start(); osc.stop(sharedBeepCtx.currentTime + duration);
       } catch (e) {}
-    }
-
-    function showToast(msg, isAlert = false) {
-      const toast = document.getElementById('toast');
-      clearTimeout(toastTimer);
-      toast.textContent = msg;
-      toast.className = `fixed bottom-5 right-5 z-50 text-xs font-extrabold uppercase tracking-wider px-4 py-3 shadow-2xl ${isAlert ? 'bg-[#ceff00] text-black' : 'bg-white text-black'}`;
-      toast.classList.remove('hidden');
-      toastTimer = setTimeout(() => toast.classList.add('hidden'), 3000);
-    }
-
-    function generateRoomCode() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let code = 'BLAH-';
-      for (let i = 0; i < 4; i++) code += chars[Math.floor(Math.random() * chars.length)];
-      return code;
-    }
-
-    function getHostId() {
-      const list = Object.values(members).sort((a, b) => (a.joinedAt - b.joinedAt) || String(a.id).localeCompare(String(b.id)));
-      return list.length ? list[0].id : myId;
-    }
-
-    function getAvatarTextColor(bgHex) {
-      const safe = sanitizeColor(bgHex);
-      return ['#ffffff', '#ceff00', '#a1a1aa'].includes(safe) ? '#000000' : '#ffffff';
     }
 
     function recordDeletedMessage(msgId) {
@@ -1253,12 +1458,12 @@
       if (lbl) lbl.textContent = '0%';
     }
 
-    function setConnectionStatus(live) {
+    function setConnectionStatus(live, customLabel = null) {
       const dot = document.getElementById('conn-dot');
       const lbl = document.getElementById('conn-label');
       if (!dot || !lbl) return;
       dot.className = `w-1.5 h-1.5 rounded-full ${live ? 'bg-[#ceff00]' : 'bg-[#8e8e93]'}`;
-      lbl.textContent = live ? 'CANLI' : 'KOPUK';
+      lbl.textContent = customLabel || (live ? 'CANLI' : 'BAĞLANIYOR');
       lbl.parentElement.className = `flex items-center justify-end gap-1 text-[9px] uppercase font-bold ${live ? 'text-[#ceff00]' : 'text-[#8e8e93]'}`;
     }
 
@@ -1271,46 +1476,6 @@
         if (el) el.textContent = `${String(Math.floor(diff / 60)).padStart(2, '0')}:${String(diff % 60).padStart(2, '0')}`;
       }, 1000);
     }
-
-    document.getElementById('create-room-btn').addEventListener('click', () => {
-      const name = usernameInput.value.trim();
-      if (!name) return showToast('Lütfen üye adını gir!', true);
-      if (typeof mqtt === 'undefined') return showToast('MQTT istemcisi yüklenemedi; ağ bağlantısını kontrol et!', true);
-      const pinVal = sanitizePin(roomPinInput.value);
-      if (roomPinInput.value && pinVal.length !== 4) return showToast('Oda PIN 4 haneli rakam olmalı!', true);
-      clearMqttTimers();
-      myName = name; savePrefs();
-      roomCode = generateRoomCode();
-      roomPin = pinVal;
-      isRoomCreator = true;
-      pinVerified = true;
-      resetSessionFlagsForConnect(); consecutiveBrokerFailures = 0; connectToRoom(0);
-    });
-
-    document.getElementById('join-room-btn').addEventListener('click', () => {
-      const name = usernameInput.value.trim();
-      const normCode = normalizeRoomCode(roomCodeInput.value);
-      if (!name) return showToast('Lütfen üye adını gir!', true);
-      if (!normCode) return showToast('Geçerli bir oda kodu gir (ör. BLAH-A1B2)!', true);
-      if (typeof mqtt === 'undefined') return showToast('MQTT istemcisi yüklenemedi; ağ bağlantısını kontrol et!', true);
-      const pinVal = sanitizePin(roomPinInput.value);
-      clearMqttTimers();
-      myName = name; savePrefs();
-      roomCode = normCode;
-      roomCodeInput.value = normCode;
-      roomPin = pinVal;
-      isRoomCreator = false;
-      pinVerified = false;
-      resetSessionFlagsForConnect(); consecutiveBrokerFailures = 0; connectToRoom(0);
-    });
-
-    document.getElementById('cancel-connect-btn').addEventListener('click', () => {
-      clearMqttTimers();
-      isLeavingRoom = true;
-      if (mqttClient) { try { mqttClient.end(true); } catch (e) {} mqttClient = null; }
-      lobbyStatus.classList.add('hidden');
-      showToast('Bağlantı iptal edildi.');
-    });
 
     function announceSelfAndStream() {
       if (!members[myId] || !roomCode) return;
@@ -1338,7 +1503,7 @@
       [`${topicBase}/signal`, `${topicBase}/chat`].forEach(topic => {
         client.subscribe(topic, (err) => {
           if (err) {
-            setConnectionStatus(false);
+            setConnectionStatus(false, 'YENİDEN');
             clearTimeout(resubTimer);
             resubTimer = setTimeout(() => subscribeRoomTopics(client), 2500);
           }
@@ -1346,10 +1511,22 @@
       });
     }
 
-    function connectToRoom(brokerIndex = 0) {
+    function connectToRoom(brokerIndex = 0, sdkWaitCount = 0) {
       resetSessionFlagsForConnect();
       clearMqttTimers();
       currentBrokerIndex = brokerIndex % BROKERS.length;
+
+      // MQTT CDN henüz yüklenmediyse kısa bekle ve tekrar dene
+      if (typeof mqtt === 'undefined') {
+        setConnectionStatus(false, 'SDK BEKLENİYOR');
+        if (sdkWaitCount < 15) {
+          reconnectTimer = setTimeout(() => connectToRoom(brokerIndex, sdkWaitCount + 1), 400);
+        } else {
+          setConnectionStatus(false, 'YEREL MOD');
+          showToast('MQTT kütüphanesi yüklenemedi; yerel önizleme modundasın.', true);
+        }
+        return;
+      }
 
       const prevClient = mqttClient;
       mqttClient = null;
@@ -1358,8 +1535,7 @@
         try { prevClient.end(true); } catch (e) {}
       }
 
-      lobbyStatus.classList.remove('hidden');
-      lobbyStatusText.textContent = `${roomCode} OTURUMUNA BAĞLANILIYOR...`;
+      setConnectionStatus(false, 'BAĞLANIYOR');
       const willPayload = JSON.stringify({ senderId: myId, type: 'offline_notice' });
       const client = mqtt.connect(BROKERS[currentBrokerIndex], {
         clientId: 'blah_' + myId + '_' + Math.random().toString(16).slice(2, 8),
@@ -1375,15 +1551,13 @@
         if (switchingBroker || isLeavingRoom || mqttClient !== client) return;
         switchingBroker = true;
         clearMqttTimers();
-        setConnectionStatus(false);
+        setConnectionStatus(false, 'YEDEK SUNUCU');
         consecutiveBrokerFailures += 1;
         const nextIndex = (currentBrokerIndex + 1) % BROKERS.length;
         const backoff = delayMs > 0 ? delayMs : Math.min(8000, 1200 + consecutiveBrokerFailures * 800);
-        lobbyStatus.classList.remove('hidden');
-        lobbyStatusText.textContent = `Yedek sunucuya geçiliyor (${nextIndex + 1}/${BROKERS.length})...`;
         reconnectTimer = setTimeout(() => {
           reconnectTimer = null;
-          if (!isLeavingRoom) connectToRoom(nextIndex);
+          if (!isLeavingRoom) connectToRoom(nextIndex, 0);
         }, backoff);
       };
 
@@ -1396,37 +1570,12 @@
         switchingBroker = false;
         consecutiveBrokerFailures = 0;
         clearMqttTimers();
-        sessionStart = sessionStart || Date.now();
-        startSessionTimer();
-        setConnectionStatus(true);
+        setConnectionStatus(true, 'CANLI');
 
         subscribeRoomTopics(client);
-
-        members[myId] = {
-          id: myId, name: safeName(myName), color: myColor, status: myStatus,
-          voiceChannel: activeVoiceChannel, muted: isMuted, speaking: false,
-          sharingScreen: !!screenStream, joinedAt: members[myId]?.joinedAt || Date.now(), lastSeen: Date.now()
-        };
-
-        window.history.replaceState({}, '', `${window.location.pathname}?room=${roomCode}`);
-        lobbyScreen.classList.add('hidden'); appScreen.classList.remove('hidden');
-        document.getElementById('room-badge').textContent = roomCode;
-        document.getElementById('top-room-code').textContent = roomCode;
-        document.getElementById('room-pin-badge').classList.toggle('hidden', !roomPin);
-        document.getElementById('my-name-display').textContent = safeName(myName);
-        document.getElementById('status-select').value = myStatus;
-        const myAv = document.getElementById('my-avatar');
-        myAv.textContent = safeInitial(myName);
-        myAv.style.backgroundColor = myColor;
-        myAv.style.color = getAvatarTextColor(myColor);
-
-        applyPttUi(); applySoundUi(); applyDeafenUi(); applyScreenVolumeUi(); syncIsolationControlsUi(); updateClipButtonUi();
-        renderPinnedBanner();
-        renderChatMessages({ forceBottom: true });
         announceSelfAndStream();
         if (isReconnect) {
           publishSignal({ type: 'sync_request' });
-          showToast('MQTT bağlantısı yenilendi; durum senkronize ediliyor!', true);
         }
         scheduleRenderMembers(true);
 
@@ -1466,13 +1615,16 @@
               changed = true;
             }
           }
-          if (changed) scheduleRenderMembers();
+          if (changed) {
+            syncHostPinBadge();
+            scheduleRenderMembers();
+          }
         }, 3500);
       });
 
       const handleDisconnect = () => {
         if (mqttClient !== client || isLeavingRoom) return;
-        setConnectionStatus(false);
+        setConnectionStatus(false, 'KOPUK');
         if (connectedOnce && !offlineFallbackTimer) {
           offlineFallbackTimer = setTimeout(() => {
             offlineFallbackTimer = null;
@@ -1645,14 +1797,14 @@
         return;
       }
       if (data.type === 'pin_rejected' && data.targetId === myId) {
+        clearTimeout(pinVerifyTimer);
         showToast('Hatalı veya eksik Oda PIN kodu!', true);
-        setTimeout(() => cleanupSession({ navigateHome: true }), 900);
+        cleanupSession({ navigateHome: true });
         return;
       }
 
       if (data.type === 'join' || data.type === 'heartbeat') {
         if (!data.member?.id || typeof data.member.id !== 'string') return;
-        // Host PIN doğrulaması
         if (data.type === 'join' && getHostId() === myId && roomPin) {
           const incomingPin = sanitizePin(data.pin);
           if (incomingPin !== roomPin) {
@@ -1679,10 +1831,11 @@
             activeStreams[data.member.id] = { ownerId: data.member.id, ownerName: members[data.member.id].name, quality: '720p30', viewers: [], seq: 0 };
           }
         }
+        syncHostPinBadge();
         scheduleRenderMembers();
 
         if (data.type === 'join') {
-          if (members[myId]) publishSignal({ type: 'presence', member: members[myId], pinProtected: !!roomPin });
+          if (members[myId]) publishSignal({ type: 'presence', member: members[myId], pinProtected: !!(getHostId() === myId && roomPin) });
           if (screenStream && activeStreams[myId]) {
             publishOwnStreamAnnouncement();
           }
@@ -1691,8 +1844,11 @@
         }
       } else if (data.type === 'presence') {
         if (!data.member?.id || typeof data.member.id !== 'string') return;
-        if (data.pinProtected) {
-          document.getElementById('room-pin-badge').classList.remove('hidden');
+        if (!pinVerified && data.senderId === getHostId()) {
+          setPinVerifiedState(true);
+        }
+        if (typeof data.pinProtected === 'boolean' && data.senderId === getHostId()) {
+          document.getElementById('room-pin-badge').classList.toggle('hidden', !data.pinProtected);
         }
         syncMemberVoiceChannel(data.member.id, data.member);
         members[data.member.id] = {
@@ -1708,6 +1864,7 @@
             activeStreams[data.member.id] = { ownerId: data.member.id, ownerName: members[data.member.id].name, quality: '720p30', viewers: [], seq: 0 };
           }
         }
+        syncHostPinBadge();
         scheduleRenderMembers();
       } else if (data.type === 'sync_request') {
         sendHistorySyncTo(data.senderId);
@@ -1778,6 +1935,7 @@
         closeStreamPeer('sender', data.senderId);
         pruneViewerFromOwnStream(data.senderId);
       } else if (data.type === 'sync_history' && data.targetId === myId) {
+        setPinVerifiedState(true);
         (data.deletedIds || []).forEach(recordDeletedMessage);
         for (const ch of ALLOWED_CHANNELS) {
           const merged = [...channelMessages[ch], ...(data.history?.[ch] || [])];
@@ -1793,14 +1951,14 @@
       } else if (data.type === 'pin_msg') {
         if (!isAllowedChannel(data.channel)) return;
         pinnedMessages[data.channel] = data.pin || null;
-        if (data.channel === activeTextChannel) renderPinnedBanner();
+        if (data.channel === activeTextChannel && pinVerified) renderPinnedBanner();
       } else if (data.type === 'react') {
         if (!isAllowedChannel(data.channel)) return;
         const msg = (channelMessages[data.channel] || []).find(m => m.id === data.msgId);
         if (msg) {
           msg.reactions = msg.reactions || {};
           msg.reactions[data.emoji] = (msg.reactions[data.emoji] || 0) + 1;
-          if (data.channel === activeTextChannel) renderChatMessages();
+          if (data.channel === activeTextChannel && pinVerified) renderChatMessages();
         }
       } else if (data.type === 'delete_msg') {
         if (!isAllowedChannel(data.channel)) return;
@@ -1811,9 +1969,9 @@
         arr.splice(idx, 1);
         if (pinnedMessages[data.channel]?.id === data.msgId) {
           pinnedMessages[data.channel] = null;
-          if (data.channel === activeTextChannel) renderPinnedBanner();
+          if (data.channel === activeTextChannel && pinVerified) renderPinnedBanner();
         }
-        if (data.channel === activeTextChannel) renderChatMessages();
+        if (data.channel === activeTextChannel && pinVerified) renderChatMessages();
       } else if (data.type === 'offline_notice') {
         if (members[data.senderId]) {
           members[data.senderId].status = 'AFK';
@@ -1834,6 +1992,7 @@
         delete viewerMediaStreams[data.senderId];
         delete activeStreams[data.senderId];
         if (watchingStreamOwnerId === data.senderId) leaveWatchStream();
+        syncHostPinBadge();
         scheduleRenderMembers();
         if (leftName) appendSystemMessage(`${leftName} oturumdan ayrıldı.`);
       } else if (data.type === 'voice_offer' && data.targetId === myId) {
@@ -1908,7 +2067,6 @@
       if (!screenStage.classList.contains('hidden')) toggleScreenFullscreen();
     });
 
-    // Canlı yayın açıkken kalite değişimi
     document.getElementById('screen-quality-select').addEventListener('change', async (e) => {
       if (!screenStream) return;
       const vTrack = screenStream.getVideoTracks()[0];
@@ -2484,7 +2642,7 @@
     function renderPinnedBanner() {
       const banner = document.getElementById('pinned-banner');
       const pin = pinnedMessages[activeTextChannel];
-      if (!pin) {
+      if (!pin || !pinVerified) {
         banner.classList.add('hidden');
         return;
       }
@@ -2494,6 +2652,7 @@
     }
 
     function pinMessage(msgId) {
+      if (!pinVerified) return;
       const msg = (channelMessages[activeTextChannel] || []).find(m => m.id === msgId);
       if (!msg) return;
       const preview = String(msg.text || (msg.imageData ? '[Resim]' : (msg.audioData ? '[Ses Kaydı]' : ''))).slice(0, 140);
@@ -2546,12 +2705,12 @@
         if (!el) return;
         const cnt = unreadCounts[ch] || 0;
         el.textContent = cnt > 99 ? '99+' : String(cnt);
-        el.classList.toggle('hidden', cnt === 0 || ch === activeTextChannel);
+        el.classList.toggle('hidden', cnt === 0 || ch === activeTextChannel || !pinVerified);
       });
     }
 
     async function sendImageMessage(file) {
-      if (!isAllowedChannel(activeTextChannel)) return;
+      if (!isAllowedChannel(activeTextChannel) || !pinVerified) return;
       try {
         const imageData = await compressImageFile(file);
         const msgObj = {
@@ -2579,7 +2738,6 @@
       }
     }
 
-    // Panodan resim yapıştırma (Ctrl+V)
     document.getElementById('message-input').addEventListener('paste', (e) => {
       const items = e.clipboardData?.items;
       if (!items) return;
@@ -2595,6 +2753,7 @@
 
     document.getElementById('chat-form').addEventListener('submit', (e) => {
       e.preventDefault();
+      if (!pinVerified) return showToast('Oda PIN doğrulaması tamamlanmadı.', true);
       const input = document.getElementById('message-input');
       const text = input.value.trim();
       if (!text || !isAllowedChannel(activeTextChannel)) return;
@@ -2611,8 +2770,6 @@
       renderChatMessages({ forceBottom: true });
       if (mqttClient?.connected && roomCode) {
         mqttClient.publish(`${TOPIC_PREFIX}/${roomCode}/chat`, JSON.stringify(msgObj), { qos: 1 });
-      } else {
-        showToast('Bağlantı kopuk; mesaj yalnızca yerel ekranda.', true);
       }
       input.value = '';
     });
@@ -2631,6 +2788,7 @@
       const safeText = typeof msgObj.text === 'string' ? msgObj.text.slice(0, 2000) : '';
       channelMessages[msgObj.channel].push({ ...msgObj, senderId, senderName, text: safeText, imageData: safeImage, audioData: safeAudio, replyTo: safeReply });
       if (channelMessages[msgObj.channel].length > 100) channelMessages[msgObj.channel].shift();
+      if (!pinVerified) return;
       const mentioned = myName && new RegExp(`@${escapeRegex(myName)}(?=$|\\s|[.,!?:;'’]|$)`, 'i').test(safeText);
       playBeep(mentioned ? 960 : 520, mentioned ? 0.14 : 0.05);
       if (mentioned) showToast(`${senderName} senden bahsetti!`, true);
@@ -2641,6 +2799,7 @@
     function escapeRegex(s) { return s.replace(/[.*+?^${}()|[\]\\]/g, '\\$&'); }
 
     function addReaction(msgId, emoji) {
+      if (!pinVerified) return;
       const msg = (channelMessages[activeTextChannel] || []).find(m => m.id === msgId);
       if (!msg) return;
       msg.reactions = msg.reactions || {};
@@ -2723,11 +2882,12 @@
         <div class="bg-[#0d0d0d] border border-[#262626] p-4">
           <div class="flex items-center justify-between mb-1">
             <span class="text-white font-black text-xs uppercase tracking-widest">#${activeTextChannel} AKIŞI</span>
-            <span class="text-[10px] font-mono text-[#ceff00]">BLAH CHAT v0.15.0</span>
+            <span class="text-[10px] font-mono text-[#ceff00]">BLAH CHAT v0.15.2</span>
           </div>
           <p class="text-xs text-[#8e8e93]">Oturum Kodu: <b class="text-white font-mono">${escapeHtml(roomCode)}</b> • Sürükle-bırak / Ctrl+V resim, ses kaydı & Alt+R klip aktif</p>
         </div>
       `;
+      if (!pinVerified) return;
       (channelMessages[activeTextChannel] || []).forEach(m => {
         const safeColor = sanitizeColor(m.senderColor);
         const senderLabel = safeName(m.senderName);
@@ -2775,6 +2935,7 @@
     }
 
     function appendSystemMessage(text) {
+      if (!pinVerified) return;
       const shouldStick = isNearBottom(messagesContainer);
       const div = document.createElement('div');
       div.className = 'text-[11px] font-mono text-[#8e8e93] flex items-center gap-2 px-2';
@@ -2829,7 +2990,7 @@
       else if (action === 'watch' && uid) watchStream(uid, { bumpSeq: true });
     });
 
-    // --- DSP İZOLASYON ZİNCİRİ (TEMİZ TEARDOWN + BUILD TOKEN) ---
+    // --- DSP İZOLASYON ZİNCİRİ ---
     function teardownDspGraph() {
       clearInterval(gateTimer); gateTimer = null;
       dspNodes.forEach(n => { try { n.disconnect(); } catch (e) {} });
@@ -3311,7 +3472,9 @@
     }
 
     function copyInviteLink() {
-      const inviteUrl = `${window.location.origin}${window.location.pathname}?room=${roomCode}`;
+      const inviteUrl = window.location.protocol.startsWith('http')
+        ? `${window.location.origin}${window.location.pathname}?room=${roomCode}`
+        : roomCode;
       const fallbackCopy = () => {
         const ta = document.createElement('textarea');
         ta.value = inviteUrl; ta.style.position = 'fixed'; ta.style.left = '-9999px';
@@ -3321,10 +3484,10 @@
       };
       if (navigator.clipboard && window.isSecureContext) {
         navigator.clipboard.writeText(inviteUrl)
-          .then(() => showToast(`Davet linki kopyalandı! (${roomCode})`, true))
-          .catch(() => fallbackCopy() ? showToast(`Davet linki kopyalandı! (${roomCode})`, true) : null);
+          .then(() => showToast(`Davet kopyalandı! (${roomCode})`, true))
+          .catch(() => fallbackCopy() ? showToast(`Davet kopyalandı! (${roomCode})`, true) : null);
       } else if (fallbackCopy()) {
-        showToast(`Davet linki kopyalandı! (${roomCode})`, true);
+        showToast(`Davet kopyalandı! (${roomCode})`, true);
       }
     }
 
@@ -3335,13 +3498,14 @@
     function cleanupSession({ navigateHome = false } = {}) {
       if (cleanupDone) {
         if (navigateHome) {
-          window.history.replaceState({}, '', window.location.pathname);
+          try { window.history.replaceState({}, '', window.location.pathname); } catch (e) {}
           window.location.href = window.location.pathname;
         }
         return;
       }
       cleanupDone = true;
       stopStatsPolling();
+      clearTimeout(pinVerifyTimer);
       clearTimeout(renderMembersTimer);
       renderMembersTimer = null;
 
@@ -3366,6 +3530,7 @@
       clearTimeout(watchRetryTimer);
       clearTimeout(toastTimer);
       audioModal.classList.add('hidden');
+      setMembersDrawerOpen(false);
       Object.keys(voiceGlareTimers).forEach(k => { clearTimeout(voiceGlareTimers[k]); delete voiceGlareTimers[k]; });
       Object.keys(voiceResetTimers).forEach(k => { clearTimeout(voiceResetTimers[k]); delete voiceResetTimers[k]; });
       Object.keys(voiceLockTimers).forEach(k => { clearTimeout(voiceLockTimers[k]); delete voiceLockTimers[k]; });
@@ -3386,7 +3551,7 @@
       });
 
       if (navigateHome) {
-        window.history.replaceState({}, '', window.location.pathname);
+        try { window.history.replaceState({}, '', window.location.pathname); } catch (e) {}
       }
 
       const clientRef = mqttClient;
