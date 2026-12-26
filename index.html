@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BLAH CHAT v0.14.20 — Kararlı Sürüm</title>
+  <title>BLAH CHAT v0.15 — Kararlı Sürüm</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -76,7 +76,7 @@
           <div>
             <div class="flex items-center gap-2">
               <h1 class="text-2xl font-black tracking-tight uppercase">BLAH CHAT</h1>
-              <span class="text-[10px] font-extrabold bg-[#ceff00] text-black px-1.5 py-0.5 uppercase tracking-wider">v0.14.20</span>
+              <span class="text-[10px] font-extrabold bg-[#ceff00] text-black px-1.5 py-0.5 uppercase tracking-wider">v0.15</span>
             </div>
             <p class="text-xs text-[#8e8e93] uppercase tracking-widest mt-0.5">30 Kişilik P2P Ses, Yayın & DSP İzolasyon</p>
           </div>
@@ -139,7 +139,7 @@
 
     <!-- EN SOL ŞERİT -->
     <div class="w-[68px] bg-black flex flex-col items-center py-4 gap-3 shrink-0 border-r border-[#262626]">
-      <div class="w-11 h-11 bg-white text-black font-black flex items-center justify-center text-[11px] tracking-tighter cursor-pointer" title="BLAH CHAT v0.14.20">
+      <div class="w-11 h-11 bg-white text-black font-black flex items-center justify-center text-[11px] tracking-tighter cursor-pointer" title="BLAH CHAT v0.15">
         BLAH
       </div>
       <div class="w-6 h-[1px] bg-[#262626]"></div>
@@ -149,6 +149,14 @@
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M13.828 10.172a4 4 0 00-5.656 0l-4 4a4 4 0 105.656 5.656l1.102-1.101m-.758-4.899a4 4 0 005.656 0l4-4a4 4 0 00-5.656-5.656l-1.1 1.1"/>
         </svg>
+      </button>
+
+      <button id="open-dm-inbox-btn" type="button" title="Özel Mesajlar (DM)"
+        class="relative w-11 h-11 bg-[#161616] hover:bg-white text-white hover:text-black border border-[#262626] transition flex items-center justify-center">
+        <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
+          <path stroke-linecap="round" stroke-linejoin="round" d="M8 10h.01M12 10h.01M16 10h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z"/>
+        </svg>
+        <span id="dm-unread-badge" class="hidden absolute -top-1 -right-1 bg-[#ceff00] text-black text-[9px] font-black px-1.5 py-0.5 leading-none">0</span>
       </button>
 
       <button id="toggle-sound-btn" type="button" title="Bildirim Sesleri Açık"
@@ -182,7 +190,7 @@
         <div class="truncate">
           <div class="flex items-center gap-1.5">
             <span class="text-white font-black text-xs uppercase tracking-wider">BLAH CHAT</span>
-            <span class="text-[9px] font-black bg-white text-black px-1">v0.14.20</span>
+            <span class="text-[9px] font-black bg-white text-black px-1">v0.15</span>
           </div>
           <div id="room-badge" class="text-[11px] font-mono text-[#8e8e93] cursor-pointer hover:text-white mt-0.5" title="Kopyalamak için tıkla">BLAH-0000</div>
         </div>
@@ -311,7 +319,7 @@
       <div class="h-14 px-5 border-b border-[#262626] flex items-center justify-between shrink-0">
         <div class="flex items-center gap-3">
           <span id="current-channel-title" class="text-white font-black text-sm uppercase tracking-wider"># genel-sohbet</span>
-          <span class="hidden sm:inline text-[11px] text-[#8e8e93] border-l border-[#262626] pl-3 uppercase tracking-wider">v0.14.20 • P2P 30 Üye</span>
+          <span class="hidden sm:inline text-[11px] text-[#8e8e93] border-l border-[#262626] pl-3 uppercase tracking-wider">v0.15 • P2P 30 Üye</span>
         </div>
         <div class="flex items-center gap-2">
           <button id="clip-record-btn" type="button" title="Tek Tık Klip Kaydet (Alt+R)"
@@ -359,7 +367,7 @@
           <button id="cancel-reply-btn" type="button" class="text-[10px] font-black uppercase text-[#ceff00] ml-3">İptal</button>
         </div>
         <form id="chat-form" class="bg-[#0d0d0d] border border-[#262626] focus-within:border-white px-4 py-3 flex items-center gap-3">
-          <input id="message-input" type="text" autocomplete="off" placeholder="#genel-sohbet kanalına yaz (veya resim sürükle-bırak)..."
+          <input id="message-input" type="text" autocomplete="off" placeholder="#genel-sohbet kanalına yaz (Ctrl+V veya sürükle-bırak resim)..."
             class="flex-1 bg-transparent text-sm text-white placeholder-[#52525b] focus:outline-none" />
           <button id="record-audio-btn" type="button" class="bg-[#161616] hover:bg-[#262626] text-[#ceff00] border border-[#262626] font-black text-xs uppercase tracking-wider px-3 py-1.5 transition">
             Kaydet
@@ -381,11 +389,83 @@
     </div>
   </div>
 
+  <!-- PROFİL KARTI MODALI -->
+  <div id="profile-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <div class="bg-[#0d0d0d] border border-white w-full max-w-sm p-6 space-y-4">
+      <div class="flex items-start justify-between gap-3">
+        <div class="flex items-center gap-3 min-w-0">
+          <div id="profile-avatar" class="w-12 h-12 rounded-full bg-white text-black font-black text-base flex items-center justify-center shrink-0">U</div>
+          <div class="min-w-0">
+            <div id="profile-name" class="text-sm font-black uppercase tracking-wider text-white truncate">Üye</div>
+            <div class="flex items-center gap-1.5 mt-1">
+              <span id="profile-id" class="text-[10px] font-mono text-[#8e8e93] truncate">u_...</span>
+              <button id="profile-copy-id-btn" type="button" class="text-[9px] font-black uppercase px-1.5 py-0.5 bg-[#161616] hover:bg-[#ceff00] hover:text-black text-[#ceff00] border border-[#262626]">Kopyala</button>
+            </div>
+          </div>
+        </div>
+        <button id="close-profile-modal" type="button" class="text-xs font-bold uppercase text-[#8e8e93] hover:text-white">Kapat</button>
+      </div>
+
+      <div class="bg-black border border-[#262626] p-3 space-y-1.5 text-xs">
+        <div class="flex justify-between"><span class="text-[#8e8e93]">Durum</span><span id="profile-status" class="font-bold text-[#ceff00]">Müsait</span></div>
+        <div class="flex justify-between"><span class="text-[#8e8e93]">Ses Odası</span><span id="profile-voice" class="font-bold text-white">Yok</span></div>
+        <div class="flex justify-between"><span class="text-[#8e8e93]">Yayın</span><span id="profile-stream" class="font-bold text-white">Kapalı</span></div>
+      </div>
+
+      <div id="profile-volume-wrap" class="bg-black border border-[#262626] p-3 space-y-2">
+        <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-[#8e8e93]">
+          <span>Yerel Ses Seviyesi</span>
+          <span id="profile-vol-label" class="font-mono text-white">100%</span>
+        </div>
+        <input id="profile-vol-slider" type="range" min="0" max="100" value="100" class="volt-slider w-full" />
+      </div>
+
+      <div class="flex gap-2 pt-1">
+        <button id="profile-dm-btn" type="button" class="flex-1 bg-[#ceff00] hover:bg-white text-black font-black text-xs uppercase tracking-wider py-2.5 transition">
+          DM Gönder
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ODA İÇİ DM MODALI -->
+  <div id="dm-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
+    <div class="bg-[#0d0d0d] border border-white w-full max-w-2xl h-[75vh] flex flex-col">
+      <div class="h-12 px-4 border-b border-[#262626] flex items-center justify-between shrink-0">
+        <div class="flex items-center gap-2">
+          <span class="text-xs font-black uppercase tracking-wider text-[#ceff00]">ODA İÇİ DM</span>
+          <span id="dm-active-peer-label" class="text-xs font-bold text-white">Kişi Seç</span>
+        </div>
+        <button id="close-dm-modal" type="button" class="text-xs font-bold uppercase text-[#8e8e93] hover:text-white">Kapat</button>
+      </div>
+
+      <div class="flex-1 flex min-h-0">
+        <div id="dm-threads-list" class="w-48 border-r border-[#262626] overflow-y-auto p-2 space-y-1 shrink-0"></div>
+        <div class="flex-1 flex flex-col min-w-0">
+          <div id="dm-messages-container" class="flex-1 overflow-y-auto p-4 space-y-3 selectable"></div>
+          <form id="dm-form" class="p-3 border-t border-[#262626] flex gap-2">
+            <input id="dm-input" type="text" autocomplete="off" placeholder="Özel mesaj yaz..."
+              class="flex-1 bg-black border border-[#262626] focus:border-white px-3 py-2 text-xs text-white focus:outline-none" />
+            <button type="submit" class="bg-white hover:bg-[#ceff00] text-black font-black text-xs uppercase px-4 py-2">Gönder</button>
+          </form>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- RESİM BÜYÜTME (LIGHTBOX) -->
+  <div id="lightbox-modal" class="hidden fixed inset-0 z-[70] bg-black/95 flex items-center justify-center p-4">
+    <button id="close-lightbox-btn" type="button" class="fixed top-5 right-5 bg-[#161616] hover:bg-white text-white hover:text-black border border-[#262626] px-3 py-1.5 text-xs font-black uppercase">
+      Kapat (ESC)
+    </button>
+    <img id="lightbox-img" src="" alt="Büyütülmüş resim" class="max-h-[90vh] max-w-[92vw] object-contain border border-[#262626]" />
+  </div>
+
   <!-- AYARLAR MODALI -->
   <div id="audio-settings-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
     <div class="bg-[#0d0d0d] border border-white w-full max-w-lg p-6 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
-        <h2 class="text-sm font-black uppercase tracking-wider text-[#ceff00]">Ayarlar • v0.14.20</h2>
+        <h2 class="text-sm font-black uppercase tracking-wider text-[#ceff00]">Ayarlar • v0.15</h2>
         <button id="close-audio-settings" type="button" class="text-xs font-bold uppercase text-[#8e8e93] hover:text-white">Kapat</button>
       </div>
 
@@ -487,9 +567,9 @@
   <div id="remote-audios" style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;"></div>
 
   <script>
-    const STORAGE_KEY = 'blah_chat_v014_20_prefs';
-    const LEGACY_KEYS = ['blah_chat_v014_19_prefs', 'blah_chat_v014_18_prefs', 'blah_chat_v014_17_prefs', 'blah_chat_v014_16_prefs', 'blah_chat_v014_15_prefs', 'blah_chat_v014_14_prefs', 'blah_chat_v014_13_prefs', 'blah_chat_v014_12_prefs', 'blah_chat_v014_11_prefs', 'blah_chat_v014_10_prefs', 'blah_chat_v014_9_prefs', 'blah_chat_v014_8_prefs', 'blah_chat_v014_7_prefs', 'blah_chat_v014_6_prefs', 'blah_chat_v014_prefs'];
-    const TOPIC_PREFIX = 'blahchat/v14_20';
+    const STORAGE_KEY = 'blah_chat_v015_prefs';
+    const LEGACY_KEYS = ['blah_chat_v014_20_prefs', 'blah_chat_v014_19_prefs', 'blah_chat_v014_18_prefs', 'blah_chat_v014_17_prefs', 'blah_chat_v014_16_prefs', 'blah_chat_v014_15_prefs', 'blah_chat_v014_14_prefs', 'blah_chat_v014_13_prefs', 'blah_chat_v014_12_prefs', 'blah_chat_v014_11_prefs', 'blah_chat_v014_10_prefs', 'blah_chat_v014_9_prefs', 'blah_chat_v014_8_prefs', 'blah_chat_v014_7_prefs', 'blah_chat_v014_6_prefs', 'blah_chat_v014_prefs'];
+    const TOPIC_PREFIX = 'blahchat/v15';
     const ALLOWED_CHANNELS = ['genel', 'oyun', 'muzik'];
     const ALLOWED_COLORS = ['#ffffff', '#ceff00', '#a1a1aa', '#52525b', '#27272a'];
     const MAX_ICE_QUEUE = 128;
@@ -548,6 +628,10 @@
     const stoppedStreamOwners = new Map();
     const STOPPED_STREAM_TTL_MS = 15000;
     let replyingTo = null;
+    let activeProfileUserId = null;
+    let activeDmPeerId = null;
+    const dmThreads = {};
+    const dmUnread = {};
 
     const members = {};
     const activeStreams = {};
@@ -594,6 +678,187 @@
     function isSafeAudioDataUrl(url) {
       return /^data:audio\/(webm|ogg|mp4|mpeg)(?:;[^;,]+)*;base64,[A-Za-z0-9+/=]+$/i.test(String(url || ''));
     }
+
+    // --- PROFİL KARTI & ODA İÇİ DM ---
+    const profileModal = document.getElementById('profile-modal');
+    const dmModal = document.getElementById('dm-modal');
+    const lightboxModal = document.getElementById('lightbox-modal');
+    const lightboxImg = document.getElementById('lightbox-img');
+
+    function openLightbox(src) {
+      if (!isSafeImageDataUrl(src)) return;
+      lightboxImg.src = src;
+      lightboxModal.classList.remove('hidden');
+    }
+    function closeLightbox() {
+      lightboxModal.classList.add('hidden');
+      lightboxImg.src = '';
+    }
+    document.getElementById('close-lightbox-btn').addEventListener('click', closeLightbox);
+    lightboxModal.addEventListener('click', (e) => { if (e.target === lightboxModal) closeLightbox(); });
+
+    function openProfileModal(userId) {
+      const m = members[userId];
+      if (!m) return;
+      activeProfileUserId = userId;
+      const safeColor = sanitizeColor(m.color);
+      const label = safeName(m.name);
+      const av = document.getElementById('profile-avatar');
+      av.textContent = safeInitial(label);
+      av.style.backgroundColor = safeColor;
+      av.style.color = getAvatarTextColor(safeColor);
+
+      document.getElementById('profile-name').textContent = label + (userId === myId ? ' (Sen)' : '');
+      document.getElementById('profile-id').textContent = userId;
+      document.getElementById('profile-status').textContent = m.status || 'Müsait';
+      document.getElementById('profile-voice').textContent = m.voiceChannel || 'Yok';
+      document.getElementById('profile-stream').textContent = m.sharingScreen ? 'Aktif' : 'Kapalı';
+
+      const volWrap = document.getElementById('profile-volume-wrap');
+      const dmBtn = document.getElementById('profile-dm-btn');
+      if (userId === myId) {
+        volWrap.classList.add('hidden');
+        dmBtn.classList.add('hidden');
+      } else {
+        volWrap.classList.remove('hidden');
+        dmBtn.classList.remove('hidden');
+        const vol = typeof userVolumes[userId] === 'number' ? userVolumes[userId] : 100;
+        document.getElementById('profile-vol-slider').value = vol;
+        document.getElementById('profile-vol-label').textContent = `${vol}%`;
+      }
+      profileModal.classList.remove('hidden');
+    }
+
+    document.getElementById('close-profile-modal').addEventListener('click', () => profileModal.classList.add('hidden'));
+    profileModal.addEventListener('click', (e) => { if (e.target === profileModal) profileModal.classList.add('hidden'); });
+    document.getElementById('profile-copy-id-btn').addEventListener('click', () => {
+      if (!activeProfileUserId) return;
+      navigator.clipboard?.writeText(activeProfileUserId).catch(() => {});
+      showToast('Kullanıcı ID kopyalandı!', true);
+    });
+    document.getElementById('profile-vol-slider').addEventListener('input', (e) => {
+      if (!activeProfileUserId || activeProfileUserId === myId) return;
+      const val = Number(e.target.value);
+      setUserVolume(activeProfileUserId, val);
+      document.getElementById('profile-vol-label').textContent = `${val}%`;
+      renderMembers();
+    });
+    document.getElementById('profile-dm-btn').addEventListener('click', () => {
+      if (!activeProfileUserId || activeProfileUserId === myId) return;
+      const target = activeProfileUserId;
+      profileModal.classList.add('hidden');
+      openDmModal(target);
+    });
+
+    function updateDmBadge() {
+      const total = Object.values(dmUnread).reduce((a, b) => a + (b || 0), 0);
+      const badge = document.getElementById('dm-unread-badge');
+      if (!badge) return;
+      badge.textContent = total > 99 ? '99+' : String(total);
+      badge.classList.toggle('hidden', total === 0);
+    }
+
+    function renderDmThreads() {
+      const listEl = document.getElementById('dm-threads-list');
+      const peerIds = Array.from(new Set([
+        ...Object.keys(members).filter(id => id !== myId),
+        ...Object.keys(dmThreads)
+      ]));
+      listEl.innerHTML = '';
+      if (!peerIds.length) {
+        listEl.innerHTML = '<div class="text-[11px] text-[#8e8e93] p-2">Odada başka üye yok.</div>';
+        return;
+      }
+      peerIds.forEach(pid => {
+        const m = members[pid];
+        const name = safeName(m?.name, pid.slice(-6));
+        const unread = dmUnread[pid] || 0;
+        const active = activeDmPeerId === pid;
+        const btn = document.createElement('button');
+        btn.type = 'button';
+        btn.dataset.dmPeer = pid;
+        btn.className = `w-full flex items-center justify-between px-2.5 py-2 text-left text-xs font-bold truncate ${active ? 'bg-white text-black' : 'text-[#e5e5e5] hover:bg-[#161616]'}`;
+        btn.innerHTML = `<span class="truncate">${escapeHtml(name)}</span>${unread ? `<span class="ml-1 text-[9px] font-mono bg-[#ceff00] text-black px-1">${unread}</span>` : ''}`;
+        listEl.appendChild(btn);
+      });
+    }
+
+    function renderDmMessages() {
+      const container = document.getElementById('dm-messages-container');
+      const labelEl = document.getElementById('dm-active-peer-label');
+      if (!activeDmPeerId) {
+        labelEl.textContent = 'Kişi Seç';
+        container.innerHTML = '<div class="text-xs text-[#8e8e93]">Soldan bir kişi seç veya profil kartından DM aç.</div>';
+        return;
+      }
+      const peerName = safeName(members[activeDmPeerId]?.name, activeDmPeerId);
+      labelEl.textContent = `${peerName} (${activeDmPeerId.slice(-6)})`;
+      const msgs = dmThreads[activeDmPeerId] || [];
+      container.innerHTML = '';
+      msgs.forEach(msg => {
+        const isSelf = msg.senderId === myId;
+        const row = document.createElement('div');
+        row.className = `flex flex-col ${isSelf ? 'items-end' : 'items-start'}`;
+        row.innerHTML = `
+          <div class="max-w-[80%] px-3 py-2 border ${isSelf ? 'bg-[#161616] border-[#ceff00] text-white' : 'bg-black border-[#262626] text-[#e5e5e5]'}">
+            <div class="text-[10px] font-mono text-[#8e8e93] mb-0.5">${escapeHtml(safeName(msg.senderName))} • ${escapeHtml(msg.time || '')}</div>
+            <div class="text-xs break-words">${escapeHtml(msg.text || '')}</div>
+          </div>
+        `;
+        container.appendChild(row);
+      });
+      container.scrollTop = container.scrollHeight;
+    }
+
+    function openDmModal(peerId = null) {
+      if (peerId && peerId !== myId) activeDmPeerId = peerId;
+      else if (!activeDmPeerId) {
+        const first = Object.keys(members).find(id => id !== myId) || Object.keys(dmThreads)[0] || null;
+        activeDmPeerId = first;
+      }
+      if (activeDmPeerId) {
+        dmUnread[activeDmPeerId] = 0;
+        updateDmBadge();
+      }
+      renderDmThreads();
+      renderDmMessages();
+      dmModal.classList.remove('hidden');
+      document.getElementById('dm-input').focus();
+    }
+
+    document.getElementById('open-dm-inbox-btn').addEventListener('click', () => openDmModal());
+    document.getElementById('close-dm-modal').addEventListener('click', () => dmModal.classList.add('hidden'));
+    dmModal.addEventListener('click', (e) => { if (e.target === dmModal) dmModal.classList.add('hidden'); });
+    document.getElementById('dm-threads-list').addEventListener('click', (e) => {
+      const btn = e.target.closest('[data-dm-peer]');
+      if (!btn) return;
+      activeDmPeerId = btn.dataset.dmPeer;
+      dmUnread[activeDmPeerId] = 0;
+      updateDmBadge();
+      renderDmThreads();
+      renderDmMessages();
+    });
+
+    document.getElementById('dm-form').addEventListener('submit', (e) => {
+      e.preventDefault();
+      if (!activeDmPeerId || activeDmPeerId === myId) return showToast('Önce bir DM alıcısı seç!', true);
+      const input = document.getElementById('dm-input');
+      const text = input.value.trim();
+      if (!text) return;
+      const dmObj = {
+        id: Date.now() + '_' + myId,
+        senderId: myId,
+        senderName: safeName(myName),
+        targetId: activeDmPeerId,
+        text: text.slice(0, 1000),
+        time: new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' })
+      };
+      dmThreads[activeDmPeerId] = dmThreads[activeDmPeerId] || [];
+      dmThreads[activeDmPeerId].push(dmObj);
+      renderDmMessages();
+      publishSignal({ type: 'dm', dm: dmObj });
+      input.value = '';
+    });
 
     async function compressImageFile(file) {
       if (!file || !ALLOWED_IMAGE_MIME.includes(file.type)) {
@@ -847,6 +1112,10 @@
 
     document.getElementById('clip-record-btn').addEventListener('click', toggleQuickClipRecord);
     window.addEventListener('keydown', (e) => {
+      if (e.key === 'Escape' && !lightboxModal.classList.contains('hidden')) {
+        closeLightbox();
+        return;
+      }
       const tag = document.activeElement?.tagName;
       if (tag === 'INPUT' || tag === 'TEXTAREA' || tag === 'SELECT') return;
       if (e.altKey && e.code === 'KeyR') {
@@ -1188,7 +1457,7 @@
         myAv.style.backgroundColor = myColor;
         myAv.style.color = getAvatarTextColor(myColor);
 
-        applyPttUi(); applySoundUi(); applyDeafenUi(); applyScreenVolumeUi(); syncIsolationControlsUi(); updateClipButtonUi();
+        applyPttUi(); applySoundUi(); applyDeafenUi(); applyScreenVolumeUi(); syncIsolationControlsUi(); updateClipButtonUi(); updateDmBadge();
         renderChatMessages({ forceBottom: true });
         announceSelfAndStream();
         if (isReconnect) {
@@ -1377,6 +1646,31 @@
     }
 
     async function handleIncomingSignal(data) {
+      if (data.type === 'dm' && data.dm?.targetId === myId) {
+        const senderId = data.senderId;
+        const dmObj = {
+          id: String(data.dm.id || Date.now()),
+          senderId,
+          senderName: safeName(data.dm.senderName || members[senderId]?.name, senderId),
+          text: String(data.dm.text || '').slice(0, 1000),
+          time: String(data.dm.time || new Date().toLocaleTimeString('tr-TR', { hour: '2-digit', minute: '2-digit' }))
+        };
+        dmThreads[senderId] = dmThreads[senderId] || [];
+        if (!dmThreads[senderId].some(m => m.id === dmObj.id)) {
+          dmThreads[senderId].push(dmObj);
+          playBeep(880, 0.08);
+          if (!dmModal.classList.contains('hidden') && activeDmPeerId === senderId) {
+            renderDmMessages();
+          } else {
+            dmUnread[senderId] = (dmUnread[senderId] || 0) + 1;
+            updateDmBadge();
+            showToast(`Yeni DM: ${dmObj.senderName}`, true);
+          }
+          if (!dmModal.classList.contains('hidden')) renderDmThreads();
+        }
+        return;
+      }
+
       if (data.type === 'join' || data.type === 'heartbeat') {
         if (!data.member?.id) return;
         const prevMember = members[data.member.id];
@@ -2147,7 +2441,7 @@
       }
     }
 
-    // --- SOHBET, RESİM SÜRÜKLE-BIRAK, SES KAYDI, YANIT, SİLME & UNREAD ---
+    // --- SOHBET, CTRL+V, SÜRÜKLE-BIRAK, SES KAYDI, YANIT, SİLME & UNREAD ---
     document.getElementById('record-audio-btn').addEventListener('click', toggleAudioRecording);
 
     function setReplyTarget(msg) {
@@ -2214,6 +2508,20 @@
         showToast(err.message || 'Resim gönderilemedi!', true);
       }
     }
+
+    document.getElementById('message-input').addEventListener('paste', (e) => {
+      const items = e.clipboardData?.items || [];
+      for (const item of items) {
+        if (item.type && item.type.startsWith('image/')) {
+          const file = item.getAsFile();
+          if (file) {
+            e.preventDefault();
+            sendImageMessage(file);
+            break;
+          }
+        }
+      }
+    });
 
     document.getElementById('chat-form').addEventListener('submit', (e) => {
       e.preventDefault();
@@ -2315,6 +2623,11 @@
     });
 
     messagesContainer.addEventListener('click', (e) => {
+      const img = e.target.closest('img[data-lightbox="1"]');
+      if (img && img.src) {
+        openLightbox(img.src);
+        return;
+      }
       const btn = e.target.closest('[data-msg-action]');
       if (!btn) return;
       const action = btn.dataset.msgAction;
@@ -2336,9 +2649,9 @@
         <div class="bg-[#0d0d0d] border border-[#262626] p-4">
           <div class="flex items-center justify-between mb-1">
             <span class="text-white font-black text-xs uppercase tracking-widest">#${activeTextChannel} AKIŞI</span>
-            <span class="text-[10px] font-mono text-[#ceff00]">BLAH CHAT v0.14.20</span>
+            <span class="text-[10px] font-mono text-[#ceff00]">BLAH CHAT v0.15</span>
           </div>
-          <p class="text-xs text-[#8e8e93]">Oturum Kodu: <b class="text-white font-mono">${escapeHtml(roomCode)}</b> • Resim sürükle-bırak, ses kaydı & Alt+R klip aktif</p>
+          <p class="text-xs text-[#8e8e93]">Oturum Kodu: <b class="text-white font-mono">${escapeHtml(roomCode)}</b> • Ctrl+V / sürükle-bırak resim, DM & Alt+R klip aktif</p>
         </div>
       `;
       (channelMessages[activeTextChannel] || []).forEach(m => {
@@ -2353,7 +2666,7 @@
           ? `<div class="text-[11px] text-[#8e8e93] border-l-2 border-[#ceff00] pl-2 mb-1 truncate">↩ <b>${escapeHtml(safeName(m.replyTo.senderName))}</b>: ${escapeHtml(String(m.replyTo.text || '').slice(0, 160))}</div>`
           : '';
         const imgHtml = isSafeImageDataUrl(m.imageData)
-          ? `<img src="${m.imageData}" alt="Paylaşılan resim" class="mt-2 max-h-72 max-w-full border border-[#262626] object-contain bg-black" />`
+          ? `<img src="${m.imageData}" data-lightbox="1" alt="Paylaşılan resim" title="Büyütmek için tıkla" class="mt-2 max-h-72 max-w-full border border-[#262626] object-contain bg-black cursor-zoom-in" />`
           : '';
         const audioHtml = isSafeAudioDataUrl(m.audioData)
           ? `<audio controls preload="metadata" src="${m.audioData}" class="mt-2 max-w-full h-9"></audio>`
@@ -2409,7 +2722,7 @@
         updateUnreadBadges();
         const label = btn.querySelector('span').textContent.trim();
         document.getElementById('current-channel-title').textContent = label;
-        document.getElementById('message-input').placeholder = `${label} kanalına yaz (veya resim sürükle-bırak)...`;
+        document.getElementById('message-input').placeholder = `${label} kanalına yaz (Ctrl+V veya sürükle-bırak resim)...`;
         renderChatMessages({ forceBottom: true });
       });
     });
@@ -2440,12 +2753,16 @@
 
     document.getElementById('voice-channels-panel').addEventListener('click', (e) => {
       const btn = e.target.closest('[data-stream-action]');
-      if (!btn) return;
-      const uid = btn.dataset.uid;
-      const action = btn.dataset.streamAction;
-      if (action === 'preview') openOwnPreview();
-      else if (action === 'leave') leaveWatchStream();
-      else if (action === 'watch' && uid) watchStream(uid, { bumpSeq: true });
+      if (btn) {
+        const uid = btn.dataset.uid;
+        const action = btn.dataset.streamAction;
+        if (action === 'preview') openOwnPreview();
+        else if (action === 'leave') leaveWatchStream();
+        else if (action === 'watch' && uid) watchStream(uid, { bumpSeq: true });
+        return;
+      }
+      const profileRow = e.target.closest('[data-profile-uid]');
+      if (profileRow) openProfileModal(profileRow.dataset.profileUid);
     });
 
     // --- DSP İZOLASYON ZİNCİRİ (TEMİZ TEARDOWN) ---
@@ -2798,8 +3115,12 @@
     const membersListEl = document.getElementById('members-list');
     membersListEl.addEventListener('click', (e) => {
       const btn = e.target.closest('[data-member-mute]');
-      if (!btn) return;
-      toggleUserMuteLocal(btn.dataset.memberMute);
+      if (btn) {
+        toggleUserMuteLocal(btn.dataset.memberMute);
+        return;
+      }
+      const profileRow = e.target.closest('[data-profile-uid]');
+      if (profileRow) openProfileModal(profileRow.dataset.profileUid);
     });
     membersListEl.addEventListener('input', (e) => {
       const slider = e.target.closest('[data-member-vol]');
@@ -2821,7 +3142,7 @@
         const row = document.createElement('div');
         row.className = 'px-2.5 py-2 bg-[#121212] border border-[#1f1f1f] space-y-2';
         row.innerHTML = `
-          <div class="flex items-center gap-2.5">
+          <div data-profile-uid="${escapeHtml(m.id)}" class="flex items-center gap-2.5 cursor-pointer hover:opacity-90" title="Profil kartını aç">
             <div class="w-8 h-8 rounded-full flex items-center justify-center font-black text-xs shrink-0 ${m.speaking ? 'speaking-ring' : ''}"
                  style="background-color:${safeColor}; color:${getAvatarTextColor(safeColor)}">${escapeHtml(safeInitial(label))}</div>
             <div class="min-w-0 flex-1">
@@ -2866,7 +3187,7 @@
           const item = document.createElement('div');
           item.className = 'flex items-center justify-between gap-1.5 py-1 px-1.5 bg-black border border-[#1f1f1f] text-[11px] text-white';
           item.innerHTML = `
-            <div class="flex items-center gap-2 truncate min-w-0">
+            <div data-profile-uid="${escapeHtml(u.id)}" class="flex items-center gap-2 truncate min-w-0 cursor-pointer hover:text-[#ceff00]" title="Profil kartını aç">
               <div class="w-5 h-5 rounded-full flex items-center justify-center text-[9px] font-black shrink-0 ${u.speaking ? 'speaking-ring' : ''}"
                    style="background-color:${safeColor}; color:${getAvatarTextColor(safeColor)}">${escapeHtml(safeInitial(label))}</div>
               <span class="truncate font-semibold">${escapeHtml(label)}</span>
@@ -2930,6 +3251,9 @@
       clearTimeout(watchRetryTimer);
       clearTimeout(toastTimer);
       audioModal.classList.add('hidden');
+      profileModal.classList.add('hidden');
+      dmModal.classList.add('hidden');
+      closeLightbox();
       Object.keys(voiceGlareTimers).forEach(k => { clearTimeout(voiceGlareTimers[k]); delete voiceGlareTimers[k]; });
       Object.keys(voiceResetTimers).forEach(k => { clearTimeout(voiceResetTimers[k]); delete voiceResetTimers[k]; });
       Object.keys(voiceLockTimers).forEach(k => { clearTimeout(voiceLockTimers[k]); delete voiceLockTimers[k]; });
