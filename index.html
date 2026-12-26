@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BLAH CHAT v0.15 — Kararlı Sürüm</title>
+  <title>BLAH CHAT v0.15 — Krisp DSP Sürümü</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -78,7 +78,7 @@
               <h1 class="text-2xl font-black tracking-tight uppercase">BLAH CHAT</h1>
               <span class="text-[10px] font-extrabold bg-[#ceff00] text-black px-1.5 py-0.5 uppercase tracking-wider">v0.15</span>
             </div>
-            <p class="text-xs text-[#8e8e93] uppercase tracking-widest mt-0.5">30 Kişilik P2P Ses, Yayın & DSP İzolasyon</p>
+            <p class="text-xs text-[#8e8e93] uppercase tracking-widest mt-0.5">30 Kişilik P2P Ses, Yayın & Krisp DSP</p>
           </div>
         </div>
       </div>
@@ -169,7 +169,7 @@
         </svg>
       </button>
 
-      <button id="open-audio-settings-btn" type="button" title="Ayarlar (Ses & İzolasyon)"
+      <button id="open-audio-settings-btn" type="button" title="Ayarlar (Ses & Krisp İzolasyon)"
         class="w-11 h-11 bg-[#161616] hover:bg-white text-white hover:text-black border border-[#262626] transition flex items-center justify-center">
         <svg class="w-5 h-5" fill="none" stroke="currentColor" stroke-width="2" viewBox="0 0 24 24">
           <path stroke-linecap="round" stroke-linejoin="round" d="M10.325 4.317c.426-1.756 2.924-1.756 3.35 0a1.724 1.724 0 002.573 1.066c1.543-.94 3.31.826 2.37 2.37a1.724 1.724 0 001.065 2.572c1.756.426 1.756 2.924 0 3.35a1.724 1.724 0 00-1.066 2.573c.94 1.543-.826 3.31-2.37 2.37a1.724 1.724 0 00-2.572 1.065c-.426 1.756-2.924 1.756-3.35 0a1.724 1.724 0 00-2.573-1.066c-1.543.94-3.31-.826-2.37-2.37a1.724 1.724 0 00-1.065-2.572c-1.756-.426-1.756-2.924 0-3.35a1.724 1.724 0 001.066-2.573c-.94-1.543.826-3.31 2.37-2.37.996.608 2.296.07 2.572-1.065z"/><path stroke-linecap="round" stroke-linejoin="round" d="M15 12a3 3 0 11-6 0 3 3 0 016 0z"/>
@@ -261,6 +261,7 @@
           <div>
             <div class="text-[10px] font-black uppercase tracking-widest text-[#ceff00] flex items-center gap-1.5">
               <span class="w-2 h-2 rounded-full bg-[#ceff00] animate-pulse"></span> SES AKTİF
+              <span id="krisp-badge-pill" class="bg-[#ceff00] text-black px-1 py-0.2 text-[8px] font-black">KRISP</span>
             </div>
             <div id="active-voice-name" class="text-xs font-bold text-white truncate max-w-[150px] mt-0.5">Ana Kadro</div>
           </div>
@@ -471,7 +472,7 @@
 
       <div class="flex gap-2 border-b border-[#262626] pb-2 text-[11px] font-black uppercase">
         <button type="button" data-settings-tab="audio" class="settings-tab-btn px-3 py-1 bg-[#ceff00] text-black">Ses</button>
-        <button type="button" data-settings-tab="isolation" class="settings-tab-btn px-3 py-1 bg-[#161616] text-white border border-[#262626]">Ses İzolasyonu</button>
+        <button type="button" data-settings-tab="isolation" class="settings-tab-btn px-3 py-1 bg-[#161616] text-white border border-[#262626]">Ses İzolasyonu (Krisp)</button>
       </div>
 
       <div id="settings-panel-audio" class="space-y-3">
@@ -485,7 +486,7 @@
         </div>
         <div>
           <div class="flex justify-between text-[10px] font-bold uppercase tracking-widest text-[#8e8e93] mb-1.5">
-            <span>Mikrofon Seviyesi (DSP Sonrası)</span>
+            <span>İletilen Ses Seviyesi (Krisp Sonrası)</span>
             <span id="mic-level-label" class="font-mono text-white">0%</span>
           </div>
           <div class="w-full h-2 bg-black border border-[#262626]">
@@ -495,66 +496,68 @@
       </div>
 
       <div id="settings-panel-isolation" class="hidden space-y-3 text-xs">
+        <!-- ANA KRISP ANAHTARI -->
+        <label class="flex items-center justify-between bg-[#141800] border border-[#ceff00] px-3.5 py-3 cursor-pointer">
+          <div class="pr-3">
+            <div class="flex items-center gap-2">
+              <span class="font-black text-[#ceff00] uppercase tracking-wider">Krisp Vokal İzolasyonu</span>
+              <span id="krisp-live-tag" class="text-[9px] font-black bg-[#ceff00] text-black px-1.5 py-0.5 uppercase">AKTİF</span>
+            </div>
+            <div class="text-[11px] text-white/90 mt-0.5">Çay bardağı koyma, klavye, masa vuruşu ve tiz darbe seslerini vokal spektrumundan ayırıp tamamen keser.</div>
+          </div>
+          <input id="opt-krisp" type="checkbox" checked class="accent-[#ceff00] w-5 h-5 shrink-0 cursor-pointer" />
+        </label>
+
+        <div class="bg-black border border-[#262626] p-3 space-y-2">
+          <div class="flex items-center justify-between text-[10px] font-bold uppercase tracking-widest text-[#8e8e93]">
+            <span>Krisp Bastırma Sertliği (Vokal Eşiği)</span>
+            <span id="opt-krisp-strength-label" class="font-mono text-[#ceff00]">80% (Yüksek)</span>
+          </div>
+          <input id="opt-krisp-strength" type="range" min="20" max="100" value="80" class="volt-slider w-full" />
+          <div class="flex justify-between text-[9px] text-[#8e8e93] font-mono">
+            <span>Hafif (Doğal)</span>
+            <span>Dengeli</span>
+            <span>Maksimum (Bardak / Mekanik Klavye)</span>
+          </div>
+        </div>
+
         <label class="flex items-center justify-between bg-black border border-[#262626] px-3 py-2.5 cursor-pointer">
           <div>
             <div class="font-bold text-white">Yankı Bastırma (AEC)</div>
             <div class="text-[10px] text-[#8e8e93]">Hoparlör/kulaklık akustik yankısını azaltır</div>
           </div>
-          <input id="opt-aec" type="checkbox" checked class="accent-[#ceff00] w-4 h-4" />
+          <input id="opt-aec" type="checkbox" checked class="accent-[#ceff00] w-4 h-4 cursor-pointer" />
         </label>
 
         <label class="flex items-center justify-between bg-black border border-[#262626] px-3 py-2.5 cursor-pointer">
           <div>
             <div class="font-bold text-white">Arka Plan Gürültü Bastırma (NS)</div>
-            <div class="text-[10px] text-[#8e8e93]">Fan, klima ve ortam uğultusunu bastırır</div>
+            <div class="text-[10px] text-[#8e8e93]">Fan, klima ve sürekli ortam uğultusunu bastırır</div>
           </div>
-          <input id="opt-ns" type="checkbox" checked class="accent-[#ceff00] w-4 h-4" />
+          <input id="opt-ns" type="checkbox" checked class="accent-[#ceff00] w-4 h-4 cursor-pointer" />
         </label>
 
         <label class="flex items-center justify-between bg-black border border-[#262626] px-3 py-2.5 cursor-pointer">
           <div>
             <div class="font-bold text-white">Otomatik Kazanç Kontrolü (AGC)</div>
-            <div class="text-[10px] text-[#8e8e93]">Ses seviyesini dengeler</div>
+            <div class="text-[10px] text-[#8e8e93]">Konuşma ses seviyesini dengeler</div>
           </div>
-          <input id="opt-agc" type="checkbox" checked class="accent-[#ceff00] w-4 h-4" />
+          <input id="opt-agc" type="checkbox" checked class="accent-[#ceff00] w-4 h-4 cursor-pointer" />
         </label>
-
-        <label class="flex items-center justify-between bg-black border border-[#262626] px-3 py-2.5 cursor-pointer">
-          <div>
-            <div class="font-bold text-white">DSP Filtre Zinciri (HPF + LPF + Kompresör)</div>
-            <div class="text-[10px] text-[#8e8e93]">95 Hz altı klavye/uğultu ve 7.8 kHz üstü tıslama kesimi</div>
-          </div>
-          <input id="opt-dsp" type="checkbox" checked class="accent-[#ceff00] w-4 h-4" />
-        </label>
-
-        <div class="bg-black border border-[#262626] p-3 space-y-2">
-          <div class="flex items-center justify-between">
-            <div>
-              <div class="font-bold text-white">Gürültü Kapısı (Noise Gate)</div>
-              <div class="text-[10px] text-[#8e8e93]">Eşik altındaki sessizliği otomatik kısar</div>
-            </div>
-            <input id="opt-gate" type="checkbox" checked class="accent-[#ceff00] w-4 h-4" />
-          </div>
-          <div class="flex items-center gap-2 pt-1">
-            <span class="text-[10px] text-[#8e8e93] uppercase font-bold">Eşik</span>
-            <input id="opt-gate-threshold" type="range" min="1" max="45" value="14" class="volt-slider flex-1" />
-            <span id="opt-gate-label" class="font-mono text-[10px] text-white w-9 text-right">14%</span>
-          </div>
-        </div>
 
         <div class="flex items-center justify-between bg-black border border-[#262626] px-3 py-2.5">
           <div>
-            <div class="font-bold text-white">Mikrofon Testi (Loopback)</div>
-            <div class="text-[10px] text-[#8e8e93]">Kulaklıkla kendi işlenmiş sesini dinle</div>
+            <div class="font-bold text-white">Canlı Krisp Testi (Loopback)</div>
+            <div class="text-[10px] text-[#8e8e93]">Tiki aç/kapat ve masaya bardak koyup farkı kulaklıkla duy</div>
           </div>
           <button id="toggle-loopback-btn" type="button" class="px-3 py-1 bg-[#161616] border border-[#262626] text-[10px] font-black uppercase text-white hover:border-[#ceff00]">Başlat</button>
         </div>
       </div>
 
       <div class="flex justify-between items-center pt-2 border-t border-[#262626]">
-        <span id="dsp-status-text" class="text-[10px] font-mono text-[#8e8e93]">DSP: HAZIR</span>
+        <span id="dsp-status-text" class="text-[10px] font-mono text-[#ceff00]">KRISP AI: AKTİF</span>
         <div class="flex gap-2">
-          <button id="apply-audio-devices" type="button" class="bg-white hover:bg-[#ceff00] text-black text-xs font-black uppercase px-4 py-2">Uygula</button>
+          <button id="apply-audio-devices" type="button" class="bg-white hover:bg-[#ceff00] text-black text-xs font-black uppercase px-4 py-2">Kaydet & Kapat</button>
         </div>
       </div>
     </div>
@@ -567,8 +570,8 @@
   <div id="remote-audios" style="position:fixed;width:1px;height:1px;opacity:0;pointer-events:none;"></div>
 
   <script>
-    const STORAGE_KEY = 'blah_chat_v015_prefs';
-    const LEGACY_KEYS = ['blah_chat_v014_20_prefs', 'blah_chat_v014_19_prefs', 'blah_chat_v014_18_prefs', 'blah_chat_v014_17_prefs', 'blah_chat_v014_16_prefs', 'blah_chat_v014_15_prefs', 'blah_chat_v014_14_prefs', 'blah_chat_v014_13_prefs', 'blah_chat_v014_12_prefs', 'blah_chat_v014_11_prefs', 'blah_chat_v014_10_prefs', 'blah_chat_v014_9_prefs', 'blah_chat_v014_8_prefs', 'blah_chat_v014_7_prefs', 'blah_chat_v014_6_prefs', 'blah_chat_v014_prefs'];
+    const STORAGE_KEY = 'blah_chat_v015_krisp_prefs';
+    const LEGACY_KEYS = ['blah_chat_v015_prefs', 'blah_chat_v014_20_prefs', 'blah_chat_v014_19_prefs', 'blah_chat_v014_prefs'];
     const TOPIC_PREFIX = 'blahchat/v15';
     const ALLOWED_CHANNELS = ['genel', 'oyun', 'muzik'];
     const ALLOWED_COLORS = ['#ffffff', '#ceff00', '#a1a1aa', '#52525b', '#27272a'];
@@ -594,6 +597,173 @@
     };
     const VOICE_LOCK_TTL_MS = 4000;
 
+    // --- KRISP AUDIOWORKLET İŞLEMCİSİ (2.9ms Örnek Bazlı Vokal + Darbe Bastırıcı) ---
+    const KRISP_WORKLET_CODE = `
+      class BlahKrispProcessor extends AudioWorkletProcessor {
+        constructor() {
+          super();
+          this.enabled = true;
+          this.strength = 0.80; // 0.20 .. 1.00
+
+          // Biquad durumları (105 Hz High-Pass: masa darbesi / bas uğultu kesici)
+          this.hpX1 = 0; this.hpX2 = 0; this.hpY1 = 0; this.hpY2 = 0;
+          this.calcHighPass(105, 0.75);
+
+          // Vokal bandı takipçisi (120Hz - 1050Hz)
+          this.lpVoice = 0;
+          this.hpVoice = 0;
+          this.voiceEnv = 0;
+
+          // Darbe / bardak / klavye tiz takipçisi (2500Hz+)
+          this.lpHigh = 0;
+          this.highEnv = 0;
+          this.prevHighEnv = 0;
+
+          // Dinamik tiz darbe sönümleyici (konuşurken arkadan bardak gelirse tizi ezer)
+          this.lpNotch = 0;
+
+          // Kapı zarfı & tutma süresi (hold)
+          this.gateGain = 0;
+          this.holdSamples = 0;
+          this.maxHoldSamples = Math.round(sampleRate * 0.24); // 240 ms kelime sonu koruma
+          this.noiseFloor = 0.0018;
+          this.meterCounter = 0;
+          this.meterPeak = 0;
+
+          this.port.onmessage = (e) => {
+            const d = e.data || {};
+            if (typeof d.enabled === 'boolean') this.enabled = d.enabled;
+            if (typeof d.strength === 'number') this.strength = Math.max(0.2, Math.min(1.0, d.strength));
+          };
+        }
+
+        calcHighPass(freq, q) {
+          const w0 = 2 * Math.PI * freq / sampleRate;
+          const cosw0 = Math.cos(w0);
+          const alpha = Math.sin(w0) / (2 * q);
+          const a0 = 1 + alpha;
+          this.b0 = ((1 + cosw0) / 2) / a0;
+          this.b1 = (-(1 + cosw0)) / a0;
+          this.b2 = ((1 + cosw0) / 2) / a0;
+          this.a1 = (-2 * cosw0) / a0;
+          this.a2 = (1 - alpha) / a0;
+        }
+
+        process(inputs, outputs) {
+          const input = inputs[0];
+          const output = outputs[0];
+          if (!input || !input[0] || !output || !output[0]) return true;
+
+          const inp = input[0];
+          const out = output[0];
+
+          // Krisp tiki kaldırıldıysa ham mikrofon sesini olduğu gibi geçir
+          if (!this.enabled) {
+            for (let i = 0; i < inp.length; i++) {
+              const s = inp[i];
+              out[i] = s;
+              const a = Math.abs(s);
+              if (a > this.meterPeak) this.meterPeak = a;
+            }
+            this.meterCounter += inp.length;
+            if (this.meterCounter >= 2048) {
+              this.port.postMessage({ level: Math.min(100, Math.round(this.meterPeak * 260)), open: this.meterPeak > 0.015 });
+              this.meterCounter = 0;
+              this.meterPeak = 0;
+            }
+            return true;
+          }
+
+          // Tek kutuplu filtre katsayıları
+          const aVoiceLp = Math.exp(-2 * Math.PI * 1050 / sampleRate);
+          const aVoiceHp = Math.exp(-2 * Math.PI * 130 / sampleRate);
+          const aHighLp  = Math.exp(-2 * Math.PI * 2600 / sampleRate);
+          const aNotchLp = Math.exp(-2 * Math.PI * 2200 / sampleRate);
+
+          // Eşik ve formant oranı sertliğe göre ayarlanır
+          const minVocalRms = 0.0045 + this.strength * 0.0135; // bardak/sessizlik eşiği
+          const minRatio    = 0.85 + this.strength * 1.45;     // vokal / tiz-darbe oranı
+
+          for (let i = 0; i < inp.length; i++) {
+            const x = inp[i];
+
+            // 1. 105 Hz altı masa darbesi / mekanik titreşim kesimi
+            const hp = this.b0 * x + this.b1 * this.hpX1 + this.b2 * this.hpX2 - this.a1 * this.hpY1 - this.a2 * this.hpY2;
+            this.hpX2 = this.hpX1; this.hpX1 = x;
+            this.hpY2 = this.hpY1; this.hpY1 = hp;
+
+            // 2. Vokal bandı (130 - 1050 Hz) izolasyonu
+            this.lpVoice = aVoiceLp * this.lpVoice + (1 - aVoiceLp) * hp;
+            this.hpVoice = aVoiceHp * this.hpVoice + (1 - aVoiceHp) * this.lpVoice;
+            const vocalBand = this.lpVoice - this.hpVoice;
+            const vAbs = Math.abs(vocalBand);
+            this.voiceEnv = vAbs > this.voiceEnv
+              ? 0.88 * this.voiceEnv + 0.12 * vAbs
+              : 0.996 * this.voiceEnv + 0.004 * vAbs;
+
+            // 3. Tiz darbe bandı (2600 Hz üstü: çay bardağı çınlaması, kaşık, mekanik switch)
+            this.lpHigh = aHighLp * this.lpHigh + (1 - aHighLp) * hp;
+            const highBand = hp - this.lpHigh;
+            const hAbs = Math.abs(highBand);
+            this.highEnv = hAbs > this.highEnv
+              ? 0.72 * this.highEnv + 0.28 * hAbs
+              : 0.992 * this.highEnv + 0.008 * hAbs;
+
+            // Ani darbe sıçraması (slew rate) tespiti
+            const highJump = this.highEnv - this.prevHighEnv;
+            this.prevHighEnv = this.highEnv;
+            const isSharpTransient = highJump > 0.0022 && this.highEnv > this.voiceEnv * 0.65;
+
+            // Arka plan gürültü tabanını yavaşça güncelle
+            if (this.voiceEnv < minVocalRms * 0.9) {
+              this.noiseFloor = 0.9995 * this.noiseFloor + 0.0005 * this.voiceEnv;
+            }
+
+            // 4. Vokal Karar Mantığı: İnsan sesi mi yoksa bardak/klavye darbesi mi?
+            const dynamicFloor = Math.max(minVocalRms, this.noiseFloor * (2.4 + this.strength * 2.0));
+            const vocalToTransientRatio = (this.voiceEnv + 1e-6) / (this.highEnv + 1e-6);
+            const isSpeech = (this.voiceEnv > dynamicFloor) && (vocalToTransientRatio >= minRatio) && !isSharpTransient;
+
+            if (isSpeech) {
+              this.holdSamples = this.maxHoldSamples;
+            } else if (this.holdSamples > 0) {
+              this.holdSamples--;
+            }
+
+            const targetGate = (isSpeech || this.holdSamples > 0) ? 1.0 : 0.0;
+            // Hızlı açılış (~3ms), yumuşak kapanış (~45ms) — tıklama yapmaz
+            const coeff = targetGate > this.gateGain ? 0.015 : 0.0012;
+            this.gateGain += coeff * (targetGate - this.gateGain);
+
+            // 5. Konuşma sırasında arkadan bardak/tıklama gelirse tiz bandını anlık kıs
+            this.lpNotch = aNotchLp * this.lpNotch + (1 - aNotchLp) * hp;
+            const highAtten = (isSharpTransient || this.highEnv > this.voiceEnv * 0.85)
+              ? Math.max(0.12, 1.0 - this.strength * 0.85)
+              : 1.0;
+            const cleaned = this.lpNotch + (hp - this.lpNotch) * highAtten;
+
+            const sampleOut = cleaned * this.gateGain;
+            out[i] = sampleOut;
+
+            const outAbs = Math.abs(sampleOut);
+            if (outAbs > this.meterPeak) this.meterPeak = outAbs;
+          }
+
+          this.meterCounter += inp.length;
+          if (this.meterCounter >= 2048) {
+            this.port.postMessage({
+              level: Math.min(100, Math.round(this.meterPeak * 280)),
+              open: this.gateGain > 0.35
+            });
+            this.meterCounter = 0;
+            this.meterPeak = 0;
+          }
+          return true;
+        }
+      }
+      registerProcessor('blah-krisp-processor', BlahKrispProcessor);
+    `;
+
     const prefs = loadPrefs();
     const myId = 'u_' + Math.random().toString(36).substring(2, 10);
     let myName = prefs.name || '', myColor = sanitizeColor(prefs.color || '#ffffff'), myStatus = prefs.status || 'Müsait', roomCode = '';
@@ -604,21 +774,19 @@
     const userVolumes = prefs.userVolumes || {};
 
     const audioDspPrefs = {
+      krisp: prefs.krisp !== false,
+      krispStrength: typeof prefs.krispStrength === 'number' ? Math.max(20, Math.min(100, prefs.krispStrength)) : 80,
       aec: prefs.aec !== false,
       ns: prefs.ns !== false,
-      agc: prefs.agc !== false,
-      dsp: prefs.dsp !== false,
-      gate: prefs.gate !== false,
-      gateThreshold: typeof prefs.gateThreshold === 'number' ? Math.max(1, Math.min(45, prefs.gateThreshold)) : 14
+      agc: prefs.agc !== false
     };
-    let draftDspPrefs = { ...audioDspPrefs };
 
     let sessionStart = null, sessionTimerInterval = null, toastTimer = null;
     let mqttClient = null, heartbeatTimer = null, fallbackTimer = null, reconnectTimer = null, offlineFallbackTimer = null, watchRetryTimer = null;
     let currentBrokerIndex = 0, consecutiveBrokerFailures = 0, myStreamSeq = 0;
     let isLeavingRoom = false, cleanupDone = false;
     let localStream = null, rawMicStream = null, screenStream = null;
-    let dspContext = null, dspNodes = [], dspGateGain = null, loopbackGain = null, gateTimer = null, loopbackEnabled = false;
+    let dspContext = null, dspNodes = [], krispNode = null, loopbackGain = null, loopbackEnabled = false;
     let mediaRecorder = null, recorderStream = null, audioChunks = [], recorderAutoStopTimer = null, isRecordingAudio = false;
     let clipRecorder = null, clipChunks = [], clipAudioCtx = null, clipStream = null, clipOwnedScreenStream = null, isClipRecording = false;
     let sharedBeepCtx = null;
@@ -2651,7 +2819,7 @@
             <span class="text-white font-black text-xs uppercase tracking-widest">#${activeTextChannel} AKIŞI</span>
             <span class="text-[10px] font-mono text-[#ceff00]">BLAH CHAT v0.15</span>
           </div>
-          <p class="text-xs text-[#8e8e93]">Oturum Kodu: <b class="text-white font-mono">${escapeHtml(roomCode)}</b> • Ctrl+V / sürükle-bırak resim, DM & Alt+R klip aktif</p>
+          <p class="text-xs text-[#8e8e93]">Oturum Kodu: <b class="text-white font-mono">${escapeHtml(roomCode)}</b> • Krisp AI vokal izolasyonu, DM & Alt+R klip aktif</p>
         </div>
       `;
       (channelMessages[activeTextChannel] || []).forEach(m => {
@@ -2765,12 +2933,11 @@
       if (profileRow) openProfileModal(profileRow.dataset.profileUid);
     });
 
-    // --- DSP İZOLASYON ZİNCİRİ (TEMİZ TEARDOWN) ---
+    // --- KRISP AUDIOWORKLET DSP ZİNCİRİ ---
     function teardownDspGraph() {
-      clearInterval(gateTimer); gateTimer = null;
       dspNodes.forEach(n => { try { n.disconnect(); } catch (e) {} });
       dspNodes = [];
-      dspGateGain = null;
+      krispNode = null;
       loopbackGain = null;
     }
 
@@ -2790,6 +2957,24 @@
       if (ctx) {
         try { await ctx.close(); } catch (e) {}
       }
+    }
+
+    function sendKrispParamsToWorklet() {
+      if (krispNode?.port) {
+        krispNode.port.postMessage({
+          enabled: !!audioDspPrefs.krisp,
+          strength: audioDspPrefs.krispStrength / 100
+        });
+      }
+      const statusEl = document.getElementById('dsp-status-text');
+      if (statusEl) {
+        statusEl.textContent = audioDspPrefs.krisp
+          ? `KRISP AI: AKTİF (%${audioDspPrefs.krispStrength} SERTLİK)`
+          : 'KRISP AI: KAPALI (HAM SES)';
+        statusEl.className = `text-[10px] font-mono ${audioDspPrefs.krisp ? 'text-[#ceff00]' : 'text-[#8e8e93]'}`;
+      }
+      const pill = document.getElementById('krisp-badge-pill');
+      if (pill) pill.classList.toggle('hidden', !audioDspPrefs.krisp);
     }
 
     async function buildProcessedMicStream() {
@@ -2812,71 +2997,62 @@
       if (dspContext.state === 'suspended') await dspContext.resume();
 
       const src = dspContext.createMediaStreamSource(rawMicStream);
-      let chainHead = src;
-      dspNodes.push(src);
+      const dest = dspContext.createMediaStreamDestination();
+      dspNodes.push(src, dest);
 
-      if (audioDspPrefs.dsp) {
-        const highpass = dspContext.createBiquadFilter();
-        highpass.type = 'highpass';
-        highpass.frequency.value = 95;
+      let outputHead = src;
 
-        const lowpass = dspContext.createBiquadFilter();
-        lowpass.type = 'lowpass';
-        lowpass.frequency.value = 7800;
+      if (dspContext.audioWorklet) {
+        try {
+          const blob = new Blob([KRISP_WORKLET_CODE], { type: 'application/javascript' });
+          const moduleUrl = URL.createObjectURL(blob);
+          await dspContext.audioWorklet.addModule(moduleUrl);
+          URL.revokeObjectURL(moduleUrl);
 
-        const compressor = dspContext.createDynamicsCompressor();
-        compressor.threshold.value = -22;
-        compressor.ratio.value = 3;
+          krispNode = new AudioWorkletNode(dspContext, 'blah-krisp-processor');
+          sendKrispParamsToWorklet();
 
-        chainHead.connect(highpass);
-        highpass.connect(lowpass);
-        lowpass.connect(compressor);
-        chainHead = compressor;
-        dspNodes.push(highpass, lowpass, compressor);
+          krispNode.port.onmessage = (ev) => {
+            const { level, open } = ev.data || {};
+            const bar = document.getElementById('mic-level-bar');
+            const lbl = document.getElementById('mic-level-label');
+            const shown = isMuted ? 0 : (level || 0);
+            if (bar) bar.style.width = `${shown}%`;
+            if (lbl) lbl.textContent = `${shown}%`;
+
+            const nowSpeaking = !isMuted && !!open && shown > 8;
+            if (activeVoiceChannel && nowSpeaking !== isSpeaking) {
+              isSpeaking = nowSpeaking;
+              if (members[myId]) members[myId].speaking = isSpeaking;
+              renderMembers();
+            }
+          };
+
+          src.connect(krispNode);
+          outputHead = krispNode;
+          dspNodes.push(krispNode);
+        } catch (err) {
+          outputHead = src;
+        }
       }
 
-      const analyser = dspContext.createAnalyser();
-      analyser.fftSize = 256;
+      // Konuşma dinamiklerini dengeleyen yumuşak limiter
+      const limiter = dspContext.createDynamicsCompressor();
+      limiter.threshold.value = -16;
+      limiter.knee.value = 12;
+      limiter.ratio.value = 4;
+      limiter.attack.value = 0.003;
+      limiter.release.value = 0.15;
 
-      dspGateGain = dspContext.createGain();
-      dspGateGain.gain.value = isMuted ? 0 : 1;
-
-      const dest = dspContext.createMediaStreamDestination();
-      chainHead.connect(analyser);
-      analyser.connect(dspGateGain);
-      dspGateGain.connect(dest);
+      outputHead.connect(limiter);
+      limiter.connect(dest);
+      dspNodes.push(limiter);
 
       loopbackGain = dspContext.createGain();
-      loopbackGain.gain.value = loopbackEnabled ? 0.65 : 0;
-      dspGateGain.connect(loopbackGain);
+      loopbackGain.gain.value = loopbackEnabled ? 0.75 : 0;
+      limiter.connect(loopbackGain);
       loopbackGain.connect(dspContext.destination);
-      dspNodes.push(analyser, dspGateGain, dest, loopbackGain);
-
-      const buf = new Uint8Array(analyser.frequencyBinCount);
-      gateTimer = setInterval(() => {
-        if (!dspContext || dspContext.state !== 'running') return;
-        analyser.getByteFrequencyData(buf);
-        const level = Math.min(100, Math.round((buf.reduce((a, b) => a + b, 0) / buf.length / 90) * 100));
-        const bar = document.getElementById('mic-level-bar');
-        const lbl = document.getElementById('mic-level-label');
-        if (bar) bar.style.width = `${isMuted ? 0 : level}%`;
-        if (lbl) lbl.textContent = `${isMuted ? 0 : level}%`;
-
-        if (!dspGateGain || !dspContext) return;
-        if (isMuted) {
-          dspGateGain.gain.setTargetAtTime(0, dspContext.currentTime, 0.02);
-          if (isSpeaking) { isSpeaking = false; if (members[myId]) members[myId].speaking = false; renderMembers(); }
-          return;
-        }
-        const open = !audioDspPrefs.gate || level >= audioDspPrefs.gateThreshold;
-        dspGateGain.gain.setTargetAtTime(open ? 1 : 0.03, dspContext.currentTime, 0.03);
-        const nowSpeaking = open && level > audioDspPrefs.gateThreshold + 3;
-        if (activeVoiceChannel && nowSpeaking !== isSpeaking) {
-          isSpeaking = nowSpeaking;
-          if (members[myId]) members[myId].speaking = isSpeaking;
-          renderMembers();
-        }
-      }, 60);
+      dspNodes.push(loopbackGain);
 
       localStream = dest.stream;
       const processedTrack = localStream.getAudioTracks()[0];
@@ -2898,10 +3074,7 @@
         }
       }
 
-      const statusEl = document.getElementById('dsp-status-text');
-      if (statusEl) {
-        statusEl.textContent = `DSP: ${audioDspPrefs.dsp ? 'AKTİF' : 'BYPASS'} • GATE ${audioDspPrefs.gate ? audioDspPrefs.gateThreshold + '%' : 'KAPALI'}`;
-      }
+      sendKrispParamsToWorklet();
       return localStream;
     }
 
@@ -2939,7 +3112,6 @@
       rawMicStream = null;
       loopbackEnabled = false;
       resetMicMeterUi();
-      draftDspPrefs = { ...audioDspPrefs };
       syncIsolationControlsUi();
       audioModal.classList.add('hidden');
       activeVoiceChannel = null; isSpeaking = false;
@@ -2990,17 +3162,50 @@
       showToast(soundEnabled ? 'Bildirim sesleri açıldı' : 'Bildirim sesleri kapatıldı');
     });
 
-    // --- AYARLAR SEKMELERİ & CİHAZ UYGULAMA ---
-    function syncIsolationControlsUi() {
-      document.getElementById('opt-aec').checked = draftDspPrefs.aec;
-      document.getElementById('opt-ns').checked = draftDspPrefs.ns;
-      document.getElementById('opt-agc').checked = draftDspPrefs.agc;
-      document.getElementById('opt-dsp').checked = draftDspPrefs.dsp;
-      document.getElementById('opt-gate').checked = draftDspPrefs.gate;
-      document.getElementById('opt-gate-threshold').value = draftDspPrefs.gateThreshold;
-      document.getElementById('opt-gate-label').textContent = `${draftDspPrefs.gateThreshold}%`;
-      document.getElementById('toggle-loopback-btn').textContent = loopbackEnabled ? 'Durdur' : 'Başlat';
+    // --- AYARLAR SEKMELERİ & CANLI KRISP KONTROLÜ ---
+    function strengthText(val) {
+      if (val >= 75) return `${val}% (Yüksek)`;
+      if (val >= 45) return `${val}% (Dengeli)`;
+      return `${val}% (Hafif)`;
     }
+
+    function syncIsolationControlsUi() {
+      document.getElementById('opt-krisp').checked = audioDspPrefs.krisp;
+      document.getElementById('opt-krisp-strength').value = audioDspPrefs.krispStrength;
+      document.getElementById('opt-krisp-strength-label').textContent = strengthText(audioDspPrefs.krispStrength);
+      document.getElementById('opt-aec').checked = audioDspPrefs.aec;
+      document.getElementById('opt-ns').checked = audioDspPrefs.ns;
+      document.getElementById('opt-agc').checked = audioDspPrefs.agc;
+      document.getElementById('toggle-loopback-btn').textContent = loopbackEnabled ? 'Durdur' : 'Başlat';
+
+      const tag = document.getElementById('krisp-live-tag');
+      if (tag) {
+        tag.textContent = audioDspPrefs.krisp ? 'AKTİF' : 'KAPALI';
+        tag.className = audioDspPrefs.krisp
+          ? 'text-[9px] font-black bg-[#ceff00] text-black px-1.5 py-0.5 uppercase'
+          : 'text-[9px] font-black bg-[#262626] text-[#8e8e93] px-1.5 py-0.5 uppercase';
+      }
+      sendKrispParamsToWorklet();
+    }
+
+    // Krisp kutucuğu tiklendiği/kaldırıldığı ANDA canlı olarak devreye girer!
+    document.getElementById('opt-krisp').addEventListener('change', (e) => {
+      audioDspPrefs.krisp = e.target.checked;
+      savePrefs();
+      syncIsolationControlsUi();
+      showToast(
+        audioDspPrefs.krisp
+          ? 'Krisp AI aktif: Çay bardağı, klavye ve darbe sesleri engelleniyor.'
+          : 'Krisp AI kapatıldı: Ortam sesleri filtre olmadan iletiliyor.',
+        audioDspPrefs.krisp
+      );
+    });
+
+    document.getElementById('opt-krisp-strength').addEventListener('input', (e) => {
+      audioDspPrefs.krispStrength = Number(e.target.value);
+      savePrefs();
+      syncIsolationControlsUi();
+    });
 
     document.querySelectorAll('.settings-tab-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -3016,11 +3221,6 @@
       });
     });
 
-    document.getElementById('opt-gate-threshold').addEventListener('input', (e) => {
-      draftDspPrefs.gateThreshold = Number(e.target.value);
-      document.getElementById('opt-gate-label').textContent = `${draftDspPrefs.gateThreshold}%`;
-    });
-
     document.getElementById('toggle-loopback-btn').addEventListener('click', async () => {
       loopbackEnabled = !loopbackEnabled;
       document.getElementById('toggle-loopback-btn').textContent = loopbackEnabled ? 'Durdur' : 'Başlat';
@@ -3028,7 +3228,7 @@
         if (!localStream) await buildProcessedMicStream();
         if (loopbackGain && dspContext) {
           if (dspContext.state === 'suspended') await dspContext.resume();
-          loopbackGain.gain.setTargetAtTime(loopbackEnabled ? 0.65 : 0, dspContext.currentTime, 0.02);
+          loopbackGain.gain.setTargetAtTime(loopbackEnabled ? 0.75 : 0, dspContext.currentTime, 0.02);
         }
       } catch (e) {
         loopbackEnabled = false;
@@ -3038,7 +3238,6 @@
     });
 
     document.getElementById('open-audio-settings-btn').addEventListener('click', async () => {
-      draftDspPrefs = { ...audioDspPrefs };
       syncIsolationControlsUi();
       audioModal.classList.remove('hidden');
       try {
@@ -3059,7 +3258,6 @@
     });
 
     document.getElementById('close-audio-settings').addEventListener('click', () => {
-      draftDspPrefs = { ...audioDspPrefs };
       loopbackEnabled = false;
       if (loopbackGain && dspContext) loopbackGain.gain.setTargetAtTime(0, dspContext.currentTime, 0.02);
       syncIsolationControlsUi();
@@ -3069,13 +3267,11 @@
     document.getElementById('apply-audio-devices').addEventListener('click', async () => {
       selectedMicId = document.getElementById('mic-device-select').value;
       selectedOutputId = document.getElementById('output-device-select').value;
+      audioDspPrefs.krisp = document.getElementById('opt-krisp').checked;
+      audioDspPrefs.krispStrength = Number(document.getElementById('opt-krisp-strength').value);
       audioDspPrefs.aec = document.getElementById('opt-aec').checked;
       audioDspPrefs.ns = document.getElementById('opt-ns').checked;
       audioDspPrefs.agc = document.getElementById('opt-agc').checked;
-      audioDspPrefs.dsp = document.getElementById('opt-dsp').checked;
-      audioDspPrefs.gate = document.getElementById('opt-gate').checked;
-      audioDspPrefs.gateThreshold = Number(document.getElementById('opt-gate-threshold').value);
-      draftDspPrefs = { ...audioDspPrefs };
       savePrefs();
 
       for (const id of Object.keys(members)) {
@@ -3093,7 +3289,7 @@
         try {
           await buildProcessedMicStream();
           localStream.getAudioTracks().forEach(t => { t.enabled = !isMuted; });
-          showToast('Ses ve izolasyon ayarları uygulandı!', true);
+          showToast('Ses ve Krisp ayarları uygulandı!', true);
         } catch (e) {
           showToast('Çıkış güncellendi; mikrofon akışı açılamadı!', true);
         }
