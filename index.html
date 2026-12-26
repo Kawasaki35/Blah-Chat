@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BLAH CHAT v0.16</title>
+  <title>BLAH CHAT v0.20r</title>
   <script src="https://cdn.tailwindcss.com"></script>
   <script src="https://unpkg.com/mqtt/dist/mqtt.min.js"></script>
   <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
@@ -38,36 +38,33 @@
       50% { opacity: 0.3; }
     }
     .animate-pulse-dot { animation: pulse-dot 1.6s infinite; }
+
+    /* Tam Ekran Sahne (Native Fullscreen + Focus Fallback) */
     #screen-stage:fullscreen,
     #screen-stage:-webkit-full-screen,
     #screen-stage.focus-fullscreen {
-      position: fixed !important;
-      top: 0 !important;
-      left: 0 !important;
-      right: 0 !important;
-      bottom: 0 !important;
-      inset: 0 !important;
-      z-index: 9999 !important;
-      width: 100vw !important;
-      height: 100vh !important;
-      max-width: none !important;
-      max-height: none !important;
-      display: flex !important;
-      flex-direction: column !important;
-      padding: 16px !important;
-      background: #000000 !important;
-      border: none !important;
-      margin: 0 !important;
+      position: fixed;
+      inset: 0;
+      z-index: 95;
+      width: 100vw;
+      height: 100vh;
+      max-width: none;
+      max-height: none;
+      display: flex;
+      flex-direction: column;
+      padding: 16px;
+      background: #000000;
+      border: none;
+      margin: 0;
     }
     #screen-stage:fullscreen #screen-video,
     #screen-stage:-webkit-full-screen #screen-video,
     #screen-stage.focus-fullscreen #screen-video {
-      flex: 1 !important;
-      min-height: 0 !important;
-      max-height: none !important;
-      width: 100% !important;
-      height: 100% !important;
-      object-fit: contain !important;
+      flex: 1;
+      min-height: 0;
+      max-height: none;
+      width: 100%;
+      height: 100%;
     }
     input[type="range"].volt-slider {
       accent-color: #ceff00;
@@ -384,7 +381,7 @@
             <button id="refresh-stream-btn" type="button" class="px-2.5 py-1 bg-[#161616] hover:bg-white text-white hover:text-black border border-[#262626] text-[10px] font-black uppercase">Yenile</button>
             <button id="leave-watch-btn" type="button" class="px-2.5 py-1 bg-[#161616] hover:bg-white text-white hover:text-black border border-[#262626] text-[10px] font-black uppercase">Yayından Çık</button>
             <button id="stop-share-btn" type="button" class="hidden px-2.5 py-1 bg-[#ceff00] text-black text-[10px] font-black uppercase">Yayını Kapat</button>
-            <button id="toggle-fullscreen-btn" type="button" class="px-2.5 py-1 bg-[#161616] hover:bg-white text-white hover:text-black border border-[#262626] text-[10px] font-black uppercase">Tam Ekran</button>
+            <button id="toggle-fullscreen-btn" type="button" title="Tam Ekran (F veya Çift Tık)" class="px-2.5 py-1 bg-white hover:bg-[#ceff00] text-black border border-white text-[10px] font-black uppercase transition">Tam Ekran</button>
           </div>
         </div>
         <video id="screen-video" autoplay playsinline muted class="w-full max-h-[340px] bg-black border border-[#262626] object-contain cursor-pointer" title="Tam ekran için çift tıkla"></video>
@@ -486,7 +483,7 @@
     <img id="lightbox-img" src="" alt="Büyütülmüş resim" class="max-h-[90vh] max-w-[92vw] object-contain border border-[#262626]" />
   </div>
 
-  <!-- AYARLAR MODALI (SADECE ARKA PLAN SESLERİ BASTIR) -->
+  <!-- AYARLAR MODALI -->
   <div id="audio-settings-modal" class="hidden fixed inset-0 z-50 bg-black/80 flex items-center justify-center p-4">
     <div class="bg-[#0d0d0d] border border-white w-full max-w-lg p-6 space-y-4 max-h-[90vh] overflow-y-auto">
       <div class="flex items-center justify-between">
@@ -669,17 +666,15 @@
     const VOICE_LOCK_TTL_MS = 4000;
 
     // --- GERÇEK ARKA PLAN SESLERİ BASTIRMA MOTORU (TRANSIENT + NOISE FLOOR + VAD) ---
-    // Tabak koyma, bardak masaya vurma ve tesbih şıkırtısı gibi ani darbeleri
-    // ~22ms lookahead tamponla yakalayıp kesin olarak bastırır.
     const BG_SUPPRESS_WORKLET_CODE = `
       class BgSuppressProcessor extends AudioWorkletProcessor {
         constructor() {
           super();
           this.enabled = true;
-          this.strength = 3; // 1: Düşük, 2: Orta, 3: Yüksek
+          this.strength = 3;
 
           const sr = sampleRate || 48000;
-          this.delayLen = Math.max(256, Math.round(sr * 0.022)); // ~22ms lookahead
+          this.delayLen = Math.max(256, Math.round(sr * 0.022));
           this.buf = new Float32Array(this.delayLen);
           this.idx = 0;
 
@@ -690,7 +685,6 @@
           this.speechHold = 0;
           this.transientHold = 0;
 
-          // Basit 1. derece high-pass (masa/bardak altı 75Hz gümbürtüsünü azaltır)
           this.hpX1 = 0;
           this.hpY1 = 0;
           const rc = 1 / (2 * Math.PI * 75);
@@ -751,19 +745,16 @@
 
             this.envSlow = this.envSlow + (absX - this.envSlow) * 0.0022;
 
-            // Ani darbe tespiti: tabak koyma, bardak vurma, tesbih şıkırtısı
             const isTransient = (absX > spikeMinAmp && this.envFast > this.envSlow * spikeRatio && this.envFast > this.noiseFloor * 4.2);
             if (isTransient) {
               this.transientHold = transHoldSamples;
             }
 
-            // Konuşma tespiti (sürekli ve orta seviyeli enerji)
             const voiceGate = Math.max(this.noiseFloor * (this.strength === 3 ? 3.4 : 2.6), 0.014);
             if (absX > voiceGate && !isTransient && this.transientHold === 0) {
               this.speechHold = holdSamples;
             }
 
-            // Gürültü tabanını sadece sessiz / darbesiz anlarda güncelle
             if (this.speechHold === 0 && this.transientHold === 0 && absX < this.noiseFloor * 2.5 + 0.012) {
               this.noiseFloor = this.noiseFloor * 0.9992 + absX * 0.0008;
               if (this.noiseFloor < 0.0015) this.noiseFloor = 0.0015;
@@ -1467,7 +1458,7 @@
       }
     }
 
-    // --- YAYIN ---
+    // --- YAYIN & TAM EKRAN KONTROLLERİ ---
     document.getElementById('share-screen-btn').addEventListener('click', () => screenStream ? stopScreenShare({ allowSignal: true, qos: 1 }) : startScreenShare());
     document.getElementById('stop-share-btn').addEventListener('click', () => stopScreenShare({ allowSignal: true, qos: 1 }));
     document.getElementById('leave-watch-btn').addEventListener('click', leaveWatchStream);
@@ -1483,15 +1474,17 @@
     function syncFullscreenButtonUi() {
       const btn = document.getElementById('toggle-fullscreen-btn');
       if (!btn) return;
-      btn.textContent = isStageFullscreen() ? 'Tam Ekrandan Çık' : 'Tam Ekran';
+      const active = isStageFullscreen();
+      btn.textContent = active ? 'Tam Ekrandan Çık' : 'Tam Ekran';
+      btn.className = active
+        ? 'px-2.5 py-1 bg-[#ceff00] hover:bg-white text-black border border-[#ceff00] text-[10px] font-black uppercase transition'
+        : 'px-2.5 py-1 bg-white hover:bg-[#ceff00] text-black border border-white text-[10px] font-black uppercase transition';
     }
 
     function handleFullscreenChange() {
       const fsEl = document.fullscreenElement || document.webkitFullscreenElement || null;
       if (fsEl && fsEl !== screenStage) {
         screenStage.classList.remove('focus-fullscreen');
-      } else if (!fsEl && screenStage.classList.contains('focus-fullscreen')) {
-        // Fallback modunda kalabilir
       }
       syncFullscreenButtonUi();
     }
@@ -1499,35 +1492,39 @@
     document.addEventListener('fullscreenchange', handleFullscreenChange);
     document.addEventListener('webkitfullscreenchange', handleFullscreenChange);
 
-    async function toggleScreenFullscreen() {
-      if (isStageFullscreen()) {
-        screenStage.classList.remove('focus-fullscreen');
+    async function exitScreenFullscreenIfActive() {
+      screenStage.classList.remove('focus-fullscreen');
+      const fsEl = document.fullscreenElement || document.webkitFullscreenElement || null;
+      if (fsEl === screenStage) {
         const exitFs = document.exitFullscreen || document.webkitExitFullscreen;
-        if ((document.fullscreenElement || document.webkitFullscreenElement) && exitFs) {
+        if (exitFs) {
           try { await exitFs.call(document); } catch (e) {}
         }
-        syncFullscreenButtonUi();
+      }
+      syncFullscreenButtonUi();
+    }
+
+    async function toggleScreenFullscreen() {
+      if (isStageFullscreen()) {
+        await exitScreenFullscreenIfActive();
         return;
       }
 
       screenStage.classList.remove('hidden');
-
       const reqFs = screenStage.requestFullscreen || screenStage.webkitRequestFullscreen;
       if (reqFs) {
         try {
-          await reqFs.call(screenStage);
+          await reqFs.call(screenStage, { navigationUI: 'hide' });
           syncFullscreenButtonUi();
           return;
-        } catch (e) {}
+        } catch (e) {
+          try {
+            await reqFs.call(screenStage);
+            syncFullscreenButtonUi();
+            return;
+          } catch (e2) {}
+        }
       }
-
-      if (typeof screenVideo.webkitEnterFullscreen === 'function') {
-        try {
-          screenVideo.webkitEnterFullscreen();
-          return;
-        } catch (e) {}
-      }
-
       screenStage.classList.add('focus-fullscreen');
       syncFullscreenButtonUi();
     }
@@ -1552,7 +1549,7 @@
 
     function openOwnPreview() {
       if (!screenStream) return;
-      watchingStreamOwnerId = myId; resetScreenAudio(); screenStage.classList.remove('hidden');
+      watchingStreamOwnerId = myId; resetScreenAudio(); screenStage.classList.remove('hidden'); syncFullscreenButtonUi();
       document.getElementById('screen-badge').textContent = 'ÖNİZLEME';
       document.getElementById('screen-owner-label').textContent = `${safeName(myName)} (Sen)`;
       document.getElementById('screen-status-label').textContent = screenStream.getAudioTracks().length ? 'SES AKTİF' : 'SES YOK';
@@ -1575,7 +1572,7 @@
       if (!ownerId) return;
       if (ownerId === myId) { openOwnPreview(); return; }
       if (bumpSeq) watchSeq += 1;
-      const seq = watchSeq; watchingStreamOwnerId = ownerId; delete viewerMediaStreams[ownerId]; resetScreenAudio(); screenStage.classList.remove('hidden');
+      const seq = watchSeq; watchingStreamOwnerId = ownerId; delete viewerMediaStreams[ownerId]; resetScreenAudio(); screenStage.classList.remove('hidden'); syncFullscreenButtonUi();
       document.getElementById('screen-badge').textContent = 'CANLI';
       document.getElementById('screen-owner-label').textContent = `${safeName(activeStreams[ownerId]?.ownerName || members[ownerId]?.name, 'Yayıncı')} (${ownerId.slice(-4)})`;
       document.getElementById('screen-status-label').textContent = 'BAĞLANIYOR...';
@@ -1591,7 +1588,13 @@
       }
       if (screenStream) openOwnPreview(); else { hideStage(); renderMembers(); }
     }
-    function hideStage() { watchingStreamOwnerId = null; screenVideo.srcObject = null; resetScreenAudio(); screenStage.classList.add('hidden'); }
+    function hideStage() {
+      exitScreenFullscreenIfActive();
+      watchingStreamOwnerId = null;
+      screenVideo.srcObject = null;
+      resetScreenAudio();
+      screenStage.classList.add('hidden');
+    }
     function updateViewerCountUi() { document.getElementById('screen-viewer-count').textContent = `${watchingStreamOwnerId ? (activeStreams[watchingStreamOwnerId]?.viewers?.length || 0) : 0} izleyici`; }
 
     const screenVolSlider = document.getElementById('screen-volume-slider');
@@ -1790,7 +1793,7 @@
       div.innerHTML = `<span class="text-[#ceff00]">■</span> <span>${escapeHtml(text)}</span>`;
       messagesContainer.appendChild(div);
     }
-    function escapeHtml(str) { return String(str).replace(/[&<>"']/g, s => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[s])); }
+    function escapeHtml(str) { return String(str).replace(/[&<>"']/g, s => ({ '&': '&', '<': '<', '>': '>', '"': '"', "'": ''' }[s])); }
 
     document.querySelectorAll('.text-ch-btn').forEach(btn => {
       btn.addEventListener('click', () => {
@@ -1803,7 +1806,7 @@
       });
     });
 
-    // --- PTT & SES ODALARI ---
+    // --- PTT & KLAVYE KISAYOLLARI ---
     function applyPttUi() {
       const btn = document.getElementById('ptt-toggle-btn');
       btn.textContent = pushToTalk ? 'PTT: AÇIK (V)' : 'PTT: KAPALI';
@@ -1811,17 +1814,27 @@
     }
     document.getElementById('ptt-toggle-btn').addEventListener('click', () => { pushToTalk = !pushToTalk; applyPttUi(); savePrefs(); });
     window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && screenStage.classList.contains('focus-fullscreen') && !(document.fullscreenElement || document.webkitFullscreenElement)) {
-        screenStage.classList.remove('focus-fullscreen');
-        syncFullscreenButtonUi();
+      const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+      if (e.key === 'Escape') {
+        if (!lightboxModal.classList.contains('hidden')) { closeLightbox(); return; }
+        if (screenStage.classList.contains('focus-fullscreen') && !(document.fullscreenElement || document.webkitFullscreenElement)) {
+          screenStage.classList.remove('focus-fullscreen');
+          syncFullscreenButtonUi();
+          return;
+        }
+      }
+      if (!isTyping && e.code === 'KeyF' && !e.ctrlKey && !e.metaKey && !e.altKey && !screenStage.classList.contains('hidden')) {
+        e.preventDefault();
+        toggleScreenFullscreen();
         return;
       }
       if (e.altKey && e.code === 'KeyR') { e.preventDefault(); toggleQuickClipRecord(); return; }
-      if (!pushToTalk || !activeVoiceChannel || document.activeElement.tagName === 'INPUT') return;
+      if (!pushToTalk || !activeVoiceChannel || isTyping) return;
       if (e.code === 'KeyV' && isMuted) { isMuted = false; localStream?.getAudioTracks().forEach(t => t.enabled = true); updateMicIcons(); }
     });
     window.addEventListener('keyup', (e) => {
-      if (!pushToTalk || !activeVoiceChannel || document.activeElement.tagName === 'INPUT') return;
+      const isTyping = ['INPUT', 'TEXTAREA', 'SELECT'].includes(document.activeElement?.tagName);
+      if (!pushToTalk || !activeVoiceChannel || isTyping) return;
       if (e.code === 'KeyV' && !isMuted) { isMuted = true; localStream?.getAudioTracks().forEach(t => t.enabled = false); updateMicIcons(); }
     });
 
@@ -1837,7 +1850,7 @@
       const row = e.target.closest('[data-profile-uid]'); if (row) openProfileModal(row.dataset.profileUid);
     });
 
-    // --- MİKROFON İŞLEME ZİNCİRİ (SADECE ARKA PLAN SESLERİ BASTIR) ---
+    // --- MİKROFON İŞLEME ZİNCİRİ (ARKA PLAN SESLERİ BASTIR) ---
     function teardownDspGraph() {
       dspNodes.forEach(n => { try { n.disconnect(); } catch (e) {} });
       dspNodes = []; bgSuppressNode = null; loopbackGain = null;
@@ -1868,7 +1881,6 @@
       teardownDspGraph();
       rawMicStream?.getTracks().forEach(t => t.stop());
 
-      // Ham mikrofon: tarayıcının eski filtreleri kapalı
       rawMicStream = await navigator.mediaDevices.getUserMedia({
         audio: {
           deviceId: selectedMicId ? { exact: selectedMicId } : undefined,
@@ -2137,3 +2149,4 @@
     window.addEventListener('pagehide', () => cleanupSession({ navigateHome: false }));
   </script>
 </body>
+</html>
