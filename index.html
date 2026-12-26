@@ -54,9 +54,8 @@
     #screen-stage:fullscreen #screen-video,
     #screen-stage.focus-fullscreen #screen-video {
       flex: 1;
-      max-height: none !important;
+      max-height: none;
       height: 100%;
-      width: 100%;
     }
     input[type="range"].volt-slider {
       accent-color: #ceff00;
@@ -294,12 +293,6 @@
         </div>
         <div class="flex gap-1.5">
           <button id="share-screen-btn" type="button" class="flex-1 py-1.5 bg-white hover:bg-[#ceff00] text-black font-black text-[10px] uppercase tracking-wider transition">Yayın Aç</button>
-          <select id="screen-source-select" title="Yayın Kaynağı İpucu" class="bg-black border border-[#262626] text-[10px] font-mono text-white px-1.5">
-            <option value="any">Kaynak</option>
-            <option value="window">Pencere</option>
-            <option value="browser">Sekme</option>
-            <option value="monitor">Ekran</option>
-          </select>
           <select id="screen-quality-select" title="Yayın Kalitesi" class="bg-black border border-[#262626] text-[10px] font-mono text-white px-1.5">
             <option value="720x30">720p 30</option>
             <option value="1080x60">1080p 60</option>
@@ -664,15 +657,17 @@
     const VOICE_LOCK_TTL_MS = 4000;
 
     // --- GERÇEK ARKA PLAN SESLERİ BASTIRMA MOTORU (TRANSIENT + NOISE FLOOR + VAD) ---
+    // Tabak koyma, bardak masaya vurma ve tesbih şıkırtısı gibi ani darbeleri
+    // ~22ms lookahead tamponla yakalayıp kesin olarak bastırır.
     const BG_SUPPRESS_WORKLET_CODE = `
       class BgSuppressProcessor extends AudioWorkletProcessor {
         constructor() {
           super();
           this.enabled = true;
-          this.strength = 3;
+          this.strength = 3; // 1: Düşük, 2: Orta, 3: Yüksek
 
           const sr = sampleRate || 48000;
-          this.delayLen = Math.max(256, Math.round(sr * 0.022));
+          this.delayLen = Math.max(256, Math.round(sr * 0.022)); // ~22ms lookahead
           this.buf = new Float32Array(this.delayLen);
           this.idx = 0;
 
@@ -683,6 +678,7 @@
           this.speechHold = 0;
           this.transientHold = 0;
 
+          // Basit 1. derece high-pass (masa/bardak altı 75Hz gümbürtüsünü azaltır)
           this.hpX1 = 0;
           this.hpY1 = 0;
           const rc = 1 / (2 * Math.PI * 75);
@@ -743,16 +739,19 @@
 
             this.envSlow = this.envSlow + (absX - this.envSlow) * 0.0022;
 
+            // Ani darbe tespiti: tabak koyma, bardak vurma, tesbih şıkırtısı
             const isTransient = (absX > spikeMinAmp && this.envFast > this.envSlow * spikeRatio && this.envFast > this.noiseFloor * 4.2);
             if (isTransient) {
               this.transientHold = transHoldSamples;
             }
 
+            // Konuşma tespiti (sürekli ve orta seviyeli enerji)
             const voiceGate = Math.max(this.noiseFloor * (this.strength === 3 ? 3.4 : 2.6), 0.014);
             if (absX > voiceGate && !isTransient && this.transientHold === 0) {
               this.speechHold = holdSamples;
             }
 
+            // Gürültü tabanını sadece sessiz / darbesiz anlarda güncelle
             if (this.speechHold === 0 && this.transientHold === 0 && absX < this.noiseFloor * 2.5 + 0.012) {
               this.noiseFloor = this.noiseFloor * 0.9992 + absX * 0.0008;
               if (this.noiseFloor < 0.0015) this.noiseFloor = 0.0015;
@@ -1420,16 +1419,7 @@
         (data.deletedIds || []).forEach(recordDeletedMessage);
         for (const ch of ALLOWED_CHANNELS) {
           const map = new Map();
-          [...channelMessages[ch], ...(data.history?.[ch] || [])].forEach(m => {
-            if (m?.id && !deletedMsgIds.has(m.id)) {
-              map.set(m.id, {
-                ...m,
-                senderName: safeName(m.senderName),
-                imageData: isSafeImageDataUrl(m.imageData) ? m.imageData : null,
-                audioData: isSafeAudioDataUrl(m.audioData) ? m.audioData : null
-              });
-            }
-          });
+          [...channelMessages[ch], ...(data.history?.[ch] || [])].forEach(m => { if (m?.id && !deletedMsgIds.has(m.id)) map.set(m.id, m); });
           channelMessages[ch] = Array.from(map.values()).slice(-100);
         }
         renderChatMessages();
@@ -1473,63 +1463,24 @@
     document.getElementById('toggle-fullscreen-btn').addEventListener('click', toggleScreenFullscreen);
     screenVideo.addEventListener('dblclick', () => { if (!screenStage.classList.contains('hidden')) toggleScreenFullscreen(); });
 
-    function syncFullscreenButtonUi() {
-      const btn = document.getElementById('toggle-fullscreen-btn');
-      const active = document.fullscreenElement === screenStage || screenStage.classList.contains('focus-fullscreen');
-      if (btn) btn.textContent = active ? 'Çık (ESC)' : 'Tam Ekran';
-    }
-    document.addEventListener('fullscreenchange', () => {
-      if (document.fullscreenElement === screenStage) {
-        screenStage.classList.remove('focus-fullscreen');
-      } else if (!document.fullscreenElement) {
-        screenStage.classList.remove('focus-fullscreen');
-      }
-      syncFullscreenButtonUi();
-    });
-    window.addEventListener('keydown', (e) => {
-      if (e.key === 'Escape' && screenStage.classList.contains('focus-fullscreen')) {
-        screenStage.classList.remove('focus-fullscreen');
-        syncFullscreenButtonUi();
-      }
-    });
     async function toggleScreenFullscreen() {
-      const isFs = document.fullscreenElement === screenStage;
-      const isFallbackFs = screenStage.classList.contains('focus-fullscreen');
-      if (isFs || isFallbackFs) {
+      if (document.fullscreenElement === screenStage || screenStage.classList.contains('focus-fullscreen')) {
         screenStage.classList.remove('focus-fullscreen');
-        if (document.fullscreenElement && document.exitFullscreen) {
-          try { await document.exitFullscreen(); } catch (e) {}
-        }
-        syncFullscreenButtonUi();
+        if (document.fullscreenElement && document.exitFullscreen) { try { await document.exitFullscreen(); } catch (e) {} }
         return;
       }
       screenStage.classList.remove('hidden');
-      if (screenStage.requestFullscreen) {
-        try {
-          await screenStage.requestFullscreen();
-          syncFullscreenButtonUi();
-          return;
-        } catch (e) {}
-      }
+      if (screenStage.requestFullscreen) { try { await screenStage.requestFullscreen(); return; } catch (e) {} }
       screenStage.classList.add('focus-fullscreen');
-      syncFullscreenButtonUi();
     }
 
     async function startScreenShare() {
       if (!activeVoiceChannel) return showToast('Önce bir ses odasına gir!', true);
       if (!navigator.mediaDevices?.getDisplayMedia) return showToast('Ekran paylaşımı desteklenmiyor!', true);
       const is1080 = document.getElementById('screen-quality-select').value === '1080x60';
-      const sourceHint = document.getElementById('screen-source-select')?.value || 'any';
-      const videoOpts = {
-        width: { ideal: is1080 ? 1920 : 1280 },
-        height: { ideal: is1080 ? 1080 : 720 },
-        frameRate: { ideal: is1080 ? 60 : 30 }
-      };
-      if (sourceHint !== 'any') videoOpts.displaySurface = sourceHint;
-      const displayOpts = { video: videoOpts, audio: true, selfBrowserSurface: 'exclude', surfaceSwitching: 'include' };
       try {
-        try { screenStream = await navigator.mediaDevices.getDisplayMedia(displayOpts); }
-        catch (e) { screenStream = await navigator.mediaDevices.getDisplayMedia({ video: videoOpts, audio: false, selfBrowserSurface: 'exclude' }); }
+        try { screenStream = await navigator.mediaDevices.getDisplayMedia({ video: { width: { ideal: is1080 ? 1920 : 1280 }, height: { ideal: is1080 ? 1080 : 720 }, frameRate: { ideal: is1080 ? 60 : 30 } }, audio: true }); }
+        catch (e) { screenStream = await navigator.mediaDevices.getDisplayMedia({ video: { width: { ideal: is1080 ? 1920 : 1280 }, height: { ideal: is1080 ? 1080 : 720 }, frameRate: { ideal: is1080 ? 60 : 30 } }, audio: false }); }
         stoppedStreamOwners.delete(myId); myStreamSeq += 1;
         activeStreams[myId] = { ownerId: myId, ownerName: safeName(myName), quality: is1080 ? '1080p60' : '720p30', viewers: [], hasAudio: screenStream.getAudioTracks().length > 0, seq: myStreamSeq };
         if (members[myId]) members[myId].sharingScreen = true;
@@ -1554,7 +1505,7 @@
     function stopScreenShare({ allowSignal = true, qos = 0 } = {}) {
       stoppedStreamOwners.set(myId, Date.now());
       if (screenStream) { screenStream.getTracks().forEach(t => t.stop()); screenStream = null; }
-      Object.keys(streamPeers).forEach(k => { if (k.startsWith('sender_')) closeStreamPeer('sender', k.slice('sender_'.length)); });
+      Object.keys(streamPeers).forEach(k => { if (k.startsWith('sender_')) { streamPeers[k]?.close(); delete streamPeers[k]; delete streamMakingOffer[k]; delete streamAnswering[k]; delete streamIceQueue[k]; } });
       delete activeStreams[myId]; if (members[myId]) members[myId].sharingScreen = false;
       document.getElementById('share-screen-btn').textContent = 'Yayın Aç';
       if (allowSignal) publishSignal({ type: 'stream_stop' }, { allowWhileLeaving: true, qos });
@@ -1854,20 +1805,17 @@
       teardownDspGraph();
       rawMicStream?.getTracks().forEach(t => t.stop());
 
-      const audioConstraints = {
-        deviceId: selectedMicId ? { ideal: selectedMicId } : undefined,
-        echoCancellation: false,
-        noiseSuppression: false,
-        autoGainControl: false,
-        channelCount: 1
-      };
-      try {
-        rawMicStream = await navigator.mediaDevices.getUserMedia({ audio: audioConstraints, video: false });
-      } catch (e) {
-        selectedMicId = '';
-        savePrefs();
-        rawMicStream = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: false, noiseSuppression: false, autoGainControl: false, channelCount: 1 }, video: false });
-      }
+      // Ham mikrofon: tarayıcının eski filtreleri kapalı
+      rawMicStream = await navigator.mediaDevices.getUserMedia({
+        audio: {
+          deviceId: selectedMicId ? { exact: selectedMicId } : undefined,
+          echoCancellation: false,
+          noiseSuppression: false,
+          autoGainControl: false,
+          channelCount: 1
+        },
+        video: false
+      });
 
       if (!dspContext || dspContext.state === 'closed') dspContext = new (window.AudioContext || window.webkitAudioContext)();
       if (dspContext.state === 'suspended') await dspContext.resume();
